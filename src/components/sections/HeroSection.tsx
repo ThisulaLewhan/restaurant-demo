@@ -110,7 +110,7 @@ export function HeroSection() {
         const riceEl = stage.querySelector<HTMLElement>('[data-plate="rice"]');
         if (!kottuEl || !noodlesEl || !riceEl) return;
 
-        // Initial positions: Kottu centered, Noodles & Fried Rice waiting above on the upper circular arc
+        // Initial positions: Kottu centered, Noodles & Fried Rice waiting off-screen on the upper circular arc (100% opaque)
         gsap.set(kottuEl, {
           xPercent: 0,
           yPercent: 0,
@@ -120,19 +120,19 @@ export function HeroSection() {
           zIndex: 30,
         });
         gsap.set(noodlesEl, {
-          xPercent: 95,
-          yPercent: -82,
-          scale: 0.48,
+          xPercent: 145,
+          yPercent: -165,
+          scale: 0.55,
           rotation: 34,
-          opacity: 0,
+          opacity: 1,
           zIndex: 20,
         });
         gsap.set(riceEl, {
-          xPercent: 95,
-          yPercent: -82,
-          scale: 0.48,
+          xPercent: 145,
+          yPercent: -165,
+          scale: 0.55,
           rotation: 34,
-          opacity: 0,
+          opacity: 1,
           zIndex: 10,
         });
 
@@ -162,11 +162,10 @@ export function HeroSection() {
           .to(
             kottuEl,
             {
-              xPercent: 44,
-              yPercent: 44,
-              scale: 0.74,
+              xPercent: 52,
+              yPercent: 58,
+              scale: 0.76,
               rotation: -17,
-              opacity: 0.65,
               duration: 0.2,
               ease: "power1.in",
             },
@@ -175,11 +174,10 @@ export function HeroSection() {
           .to(
             kottuEl,
             {
-              xPercent: 98,
-              yPercent: 84,
-              scale: 0.45,
+              xPercent: 145,
+              yPercent: 165,
+              scale: 0.55,
               rotation: -34,
-              opacity: 0,
               zIndex: 10,
               duration: 0.2,
               ease: "power1.out",
@@ -189,11 +187,10 @@ export function HeroSection() {
           .to(
             noodlesEl,
             {
-              xPercent: 44,
-              yPercent: -44,
-              scale: 0.74,
+              xPercent: 52,
+              yPercent: -58,
+              scale: 0.76,
               rotation: 17,
-              opacity: 0.75,
               zIndex: 25,
               duration: 0.2,
               ease: "power1.in",
@@ -207,7 +204,6 @@ export function HeroSection() {
               yPercent: 0,
               scale: 1,
               rotation: 0,
-              opacity: 1,
               zIndex: 30,
               duration: 0.2,
               ease: "power2.out",
@@ -223,11 +219,10 @@ export function HeroSection() {
           .to(
             noodlesEl,
             {
-              xPercent: 44,
-              yPercent: 44,
-              scale: 0.74,
+              xPercent: 52,
+              yPercent: 58,
+              scale: 0.76,
               rotation: -17,
-              opacity: 0.65,
               duration: 0.2,
               ease: "power1.in",
             },
@@ -236,11 +231,10 @@ export function HeroSection() {
           .to(
             noodlesEl,
             {
-              xPercent: 98,
-              yPercent: 84,
-              scale: 0.45,
+              xPercent: 145,
+              yPercent: 165,
+              scale: 0.55,
               rotation: -34,
-              opacity: 0,
               zIndex: 10,
               duration: 0.2,
               ease: "power1.out",
@@ -250,11 +244,10 @@ export function HeroSection() {
           .to(
             riceEl,
             {
-              xPercent: 44,
-              yPercent: -44,
-              scale: 0.74,
+              xPercent: 52,
+              yPercent: -58,
+              scale: 0.76,
               rotation: 17,
-              opacity: 0.75,
               zIndex: 25,
               duration: 0.2,
               ease: "power1.in",
@@ -268,7 +261,6 @@ export function HeroSection() {
               yPercent: 0,
               scale: 1,
               rotation: 0,
-              opacity: 1,
               zIndex: 30,
               duration: 0.2,
               ease: "power2.out",
