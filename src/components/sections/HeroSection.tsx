@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -10,225 +10,423 @@ import { ActionPill } from "@/components/ui/ActionPill";
 
 gsap.registerPlugin(ScrollTrigger);
 
+const HERO_PLATES = [
+  {
+    id: "kottu",
+    label: "Kottu",
+    src: "/images/kottu.png",
+    alt: "Spiced Sri Lankan kottu roti on a matte black ceramic plate",
+  },
+  {
+    id: "noodles",
+    label: "Noodles",
+    src: "/images/noodles.png",
+    alt: "Wok-tossed noodles with crisp vegetables on a matte black ceramic plate",
+  },
+  {
+    id: "rice",
+    label: "Fried Rice",
+    src: "/images/rice.png",
+    alt: "Signature wok-seared fried rice on a matte black ceramic plate",
+  },
+] as const;
+
 /**
- * Art-directed editorial hero where studio food photography bleeds seamlessly
- * from the right edge into the dark #101010 canvas without cards or borders.
+ * Hero section featuring oversized right-bleeding transparent dish plates
+ * in a pinned GSAP ScrollTrigger circular rotation (entering from the top,
+ * settling into focus, and rotating out toward the bottom-right).
  */
 export function HeroSection() {
-  const containerRef = useRef<HTMLElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const [activeStage, setActiveStage] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
 
   useGSAP(
     () => {
-      const container = containerRef.current;
-      if (!container) return;
+      const section = sectionRef.current;
+      if (!section) return;
 
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (reduced) return;
+      const isReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (isReduced) {
+        setReducedMotion(true);
+        return;
+      }
 
-      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+      // 1. Initial load entrance (Kottu enters smoothly from upper-right arc)
+      const introTl = gsap.timeline({ defaults: { ease: "power3.out" } });
 
-      tl.from("[data-hero-label]", {
-        y: 14,
-        opacity: 0,
-        duration: 0.55,
-        clearProps: "transform,opacity",
-      })
+      introTl
+        .from("[data-hero-stage-enter]", {
+          x: 60,
+          y: -32,
+          scale: 0.9,
+          rotation: 10,
+          opacity: 0,
+          duration: 1.05,
+          clearProps: "transform,opacity",
+        })
         .from(
           "[data-hero-line]",
           {
-            y: 26,
+            y: 24,
             opacity: 0,
-            duration: 0.7,
+            duration: 0.65,
             stagger: 0.08,
             clearProps: "transform,opacity",
           },
-          "-=0.35"
+          0.14
         )
         .from(
           "[data-hero-desc]",
           {
-            y: 16,
+            y: 14,
             opacity: 0,
-            duration: 0.6,
+            duration: 0.55,
             clearProps: "transform,opacity",
           },
-          "-=0.4"
+          0.3
         )
         .from(
           "[data-hero-cta]",
           {
-            y: 14,
+            y: 12,
             opacity: 0,
-            duration: 0.55,
+            duration: 0.5,
             stagger: 0.08,
             clearProps: "transform,opacity",
           },
-          "-=0.4"
-        )
-        .from(
-          "[data-hero-image-reveal]",
-          {
-            scale: 1.06,
-            opacity: 0,
-            duration: 1.1,
-            ease: "power2.out",
-            clearProps: "transform,opacity",
-          },
-          0.1
-        )
-        .from(
-          "[data-hero-stats]",
-          {
-            y: 14,
-            opacity: 0,
-            duration: 0.5,
-            stagger: 0.07,
-            clearProps: "transform,opacity",
-          },
-          "-=0.5"
+          0.4
         );
 
-      // Restrained scroll parallax on outer wrapper (desktop only, no tween conflict)
+      // 2. Scroll-controlled circular plate rotation (pinned hero)
       const mm = gsap.matchMedia();
-      mm.add("(min-width: 1024px)", () => {
-        gsap.to("[data-hero-parallax]", {
-          yPercent: 9,
-          ease: "none",
+
+      const setupStageAnimation = (stageSelector: string, scrollDistance: string) => {
+        const stage = section.querySelector<HTMLElement>(stageSelector);
+        if (!stage) return;
+
+        const kottuEl = stage.querySelector<HTMLElement>('[data-plate="kottu"]');
+        const noodlesEl = stage.querySelector<HTMLElement>('[data-plate="noodles"]');
+        const riceEl = stage.querySelector<HTMLElement>('[data-plate="rice"]');
+        if (!kottuEl || !noodlesEl || !riceEl) return;
+
+        // Initial positions: Kottu centered, Noodles & Fried Rice waiting above on the upper circular arc
+        gsap.set(kottuEl, {
+          xPercent: 0,
+          yPercent: 0,
+          scale: 1,
+          rotation: 0,
+          opacity: 1,
+          zIndex: 30,
+        });
+        gsap.set(noodlesEl, {
+          xPercent: 95,
+          yPercent: -82,
+          scale: 0.48,
+          rotation: 34,
+          opacity: 0,
+          zIndex: 20,
+        });
+        gsap.set(riceEl, {
+          xPercent: 95,
+          yPercent: -82,
+          scale: 0.48,
+          rotation: 34,
+          opacity: 0,
+          zIndex: 10,
+        });
+
+        const scrollTl = gsap.timeline({
           scrollTrigger: {
-            trigger: container,
+            trigger: section,
             start: "top top",
-            end: "bottom top",
-            scrub: true,
+            end: scrollDistance,
+            pin: true,
+            pinSpacing: true,
+            anticipatePin: 1,
+            scrub: 0.9,
+            invalidateOnRefresh: true,
+            onUpdate: (self) => {
+              const p = self.progress;
+              const nextStage = p < 0.32 ? 0 : p < 0.72 ? 1 : 2;
+              setActiveStage((prev) => (prev === nextStage ? prev : nextStage));
+            },
           },
         });
+
+        // Hold Stage 01 (Kottu)
+        scrollTl.to({}, { duration: 0.12 });
+
+        // Stage 01 → Stage 02: Kottu rotates down-right out, Noodles enters from TOP along circular arc
+        scrollTl
+          .to(
+            kottuEl,
+            {
+              xPercent: 44,
+              yPercent: 44,
+              scale: 0.74,
+              rotation: -17,
+              opacity: 0.65,
+              duration: 0.2,
+              ease: "power1.in",
+            },
+            "t1"
+          )
+          .to(
+            kottuEl,
+            {
+              xPercent: 98,
+              yPercent: 84,
+              scale: 0.45,
+              rotation: -34,
+              opacity: 0,
+              zIndex: 10,
+              duration: 0.2,
+              ease: "power1.out",
+            },
+            "t1+=0.2"
+          )
+          .to(
+            noodlesEl,
+            {
+              xPercent: 44,
+              yPercent: -44,
+              scale: 0.74,
+              rotation: 17,
+              opacity: 0.75,
+              zIndex: 25,
+              duration: 0.2,
+              ease: "power1.in",
+            },
+            "t1"
+          )
+          .to(
+            noodlesEl,
+            {
+              xPercent: 0,
+              yPercent: 0,
+              scale: 1,
+              rotation: 0,
+              opacity: 1,
+              zIndex: 30,
+              duration: 0.2,
+              ease: "power2.out",
+            },
+            "t1+=0.2"
+          );
+
+        // Hold Stage 02 (Noodles)
+        scrollTl.to({}, { duration: 0.12 });
+
+        // Stage 02 → Stage 03: Noodles rotates down-right out, Fried Rice enters from TOP along circular arc
+        scrollTl
+          .to(
+            noodlesEl,
+            {
+              xPercent: 44,
+              yPercent: 44,
+              scale: 0.74,
+              rotation: -17,
+              opacity: 0.65,
+              duration: 0.2,
+              ease: "power1.in",
+            },
+            "t2"
+          )
+          .to(
+            noodlesEl,
+            {
+              xPercent: 98,
+              yPercent: 84,
+              scale: 0.45,
+              rotation: -34,
+              opacity: 0,
+              zIndex: 10,
+              duration: 0.2,
+              ease: "power1.out",
+            },
+            "t2+=0.2"
+          )
+          .to(
+            riceEl,
+            {
+              xPercent: 44,
+              yPercent: -44,
+              scale: 0.74,
+              rotation: 17,
+              opacity: 0.75,
+              zIndex: 25,
+              duration: 0.2,
+              ease: "power1.in",
+            },
+            "t2"
+          )
+          .to(
+            riceEl,
+            {
+              xPercent: 0,
+              yPercent: 0,
+              scale: 1,
+              rotation: 0,
+              opacity: 1,
+              zIndex: 30,
+              duration: 0.2,
+              ease: "power2.out",
+            },
+            "t2+=0.2"
+          );
+
+        // Hold Stage 03 (Fried Rice) before releasing pin
+        scrollTl.to({}, { duration: 0.12 });
+      };
+
+      mm.add("(min-width: 1024px)", () => {
+        setupStageAnimation('[data-stage="desktop"]', "+=2100");
       });
+      mm.add("(max-width: 1023px)", () => {
+        setupStageAnimation('[data-stage="mobile"]', "+=1400");
+      });
+
+      return () => {
+        mm.revert();
+      };
     },
-    { scope: containerRef }
+    { scope: sectionRef }
   );
 
-  const { hero, brand } = restaurantConfig;
+  const { hero } = restaurantConfig;
 
   return (
     <section
       id="home"
-      ref={containerRef}
-      className="relative overflow-hidden bg-[#101010] pt-20 pb-16 sm:pt-24 sm:pb-20 lg:flex lg:min-h-[84vh] lg:max-h-[900px] lg:items-center lg:pt-28 lg:pb-20"
+      ref={sectionRef}
+      className="relative flex min-h-dvh items-center overflow-hidden bg-[#101010] pt-24 pb-10 sm:pt-28 sm:pb-12 lg:pt-28 lg:pb-16"
     >
-      {/* Desktop Seamless Right-Bleeding Food Photography */}
+      {/* Desktop Oversized Right-Dominant Plate Stage (breaks out past right edge) */}
       <div
-        data-hero-parallax
-        className="pointer-events-none hidden lg:block lg:absolute lg:inset-y-0 lg:right-0 lg:w-[58%] xl:w-[56%]"
+        data-stage="desktop"
+        className="pointer-events-none hidden lg:block lg:absolute lg:inset-y-0 lg:right-[-8vw] lg:w-[60vw] xl:right-[-6vw] xl:w-[58vw]"
       >
-        <div
-          data-hero-image-reveal
-          className="relative h-full w-full"
-        >
-          <Image
-            src={hero.heroImage}
-            alt={hero.heroImageAlt}
-            fill
-            priority
-            sizes="(min-width: 1024px) 58vw, 100vw"
-            className="object-cover object-[58%_50%]"
-          />
+        <div className="relative flex h-full w-full items-center justify-center">
+          <div
+            data-hero-stage-enter
+            className="relative h-[560px] w-full max-w-[820px] xl:h-[650px] xl:max-w-[920px]"
+          >
+            {/* Stationary Ground Shadow */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-16 bottom-10 h-20 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.88)_0%,transparent_72%)] blur-xl"
+            />
 
-          {/* Edge-only gradient feathering into #101010 so the food itself stays crisp and un-tinted */}
-          <div
-            aria-hidden="true"
-            className="absolute inset-y-0 left-0 w-2/5 bg-gradient-to-r from-[#101010] via-[#101010]/70 to-transparent"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#101010] via-[#101010]/50 to-transparent"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#101010] via-[#101010]/60 to-transparent"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-y-0 right-0 w-20 bg-gradient-to-l from-[#101010]/70 to-transparent"
-          />
+            {HERO_PLATES.map((plate, index) => {
+              const isReducedVisible = reducedMotion && activeStage === index;
+              return (
+                <div
+                  key={plate.id}
+                  data-plate={plate.id}
+                  className={`pointer-events-none absolute inset-0 flex items-center justify-center will-change-transform ${
+                    reducedMotion
+                      ? isReducedVisible
+                        ? "opacity-100 transition-opacity duration-300"
+                        : "opacity-0 transition-opacity duration-300"
+                      : ""
+                  }`}
+                >
+                  <div className="relative h-full w-full">
+                    <Image
+                      src={plate.src}
+                      alt={plate.alt}
+                      fill
+                      priority
+                      sizes="(min-width: 1280px) 920px, 820px"
+                      className="object-contain object-center drop-shadow-[0_32px_48px_rgba(0,0,0,0.8)]"
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      {/* Mobile / Tablet Seamless Edge-to-Edge Food Visual */}
-      <div className="relative mb-4 h-[340px] w-full sm:h-[420px] lg:hidden">
-        <div data-hero-image-reveal className="relative h-full w-full">
-          <Image
-            src={hero.heroImage}
-            alt={hero.heroImageAlt}
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover object-center"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#101010] to-transparent"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#101010] via-[#101010]/75 to-transparent"
-          />
-        </div>
-      </div>
-
-      {/* Editorial Foreground Content */}
       <div className="relative z-10 mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10">
-        <div className="max-w-xl lg:max-w-[540px] xl:max-w-[580px]">
-          <p
-            data-hero-label
-            className="mb-4 text-xs font-medium uppercase tracking-[0.26em] text-[#E04448]"
-          >
-            {brand.locationLabel}
-          </p>
+        <div className="grid grid-cols-1 items-center gap-6 sm:gap-8 lg:grid-cols-12 lg:gap-10">
+          {/* Mobile / Tablet Large Plate Stage */}
+          <div data-stage="mobile" className="order-1 flex flex-col items-center lg:hidden">
+            <div
+              data-hero-stage-enter
+              className="relative flex h-[280px] w-[116%] max-w-[520px] items-center justify-center sm:h-[360px] sm:max-w-[620px]"
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-12 bottom-2 h-16 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.85)_0%,transparent_72%)] blur-xl"
+              />
 
-          <h1 className="font-serif text-[clamp(2.75rem,5.4vw,4.75rem)] font-medium leading-[1.01] tracking-[-0.02em] text-[#F5F0EC]">
-            {hero.headlineLines.map((line, index) => (
-              <span
-                key={line}
-                data-hero-line
-                className={`block ${
-                  index === hero.accentWordIndex ? "italic text-[#E04448]" : ""
-                }`}
-              >
-                {line}
-              </span>
-            ))}
-          </h1>
-
-          <p
-            data-hero-desc
-            className="mt-5 max-w-md text-base leading-relaxed text-[#A9A19C] sm:text-lg"
-          >
-            {hero.description}
-          </p>
-
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <div data-hero-cta>
-              <ActionPill href={hero.primaryCta.href} size="md">
-                {hero.primaryCta.label}
-              </ActionPill>
-            </div>
-            <div data-hero-cta>
-              <ActionPill href={hero.secondaryCta.href} variant="secondary">
-                {hero.secondaryCta.label}
-              </ActionPill>
+              {HERO_PLATES.map((plate, index) => {
+                const isReducedVisible = reducedMotion && activeStage === index;
+                return (
+                  <div
+                    key={plate.id}
+                    data-plate={plate.id}
+                    className={`pointer-events-none absolute inset-0 flex items-center justify-center will-change-transform ${
+                      reducedMotion
+                        ? isReducedVisible
+                          ? "opacity-100 transition-opacity duration-300"
+                          : "opacity-0 transition-opacity duration-300"
+                        : ""
+                    }`}
+                  >
+                    <div className="relative h-full w-full">
+                      <Image
+                        src={plate.src}
+                        alt={plate.alt}
+                        fill
+                        priority
+                        sizes="(max-width: 640px) 520px, 620px"
+                        className="object-contain object-center drop-shadow-[0_24px_36px_rgba(0,0,0,0.75)]"
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
-          <div className="mt-10 grid w-full grid-cols-1 gap-4 border-t border-white/10 pt-6 sm:grid-cols-3">
-            {hero.highlights.map((item) => (
-              <div key={item.title} data-hero-stats>
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#F5F0EC]">
-                  {item.title}
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-[#A9A19C]">
-                  {item.subtitle}
-                </p>
+          {/* Left Editorial Content — Completely Stationary During Scroll */}
+          <div className="order-2 flex flex-col items-start lg:order-1 lg:col-span-6">
+            <h1 className="font-serif text-[clamp(2.4rem,5.2vw,4.65rem)] font-medium leading-[1.04] tracking-[-0.02em] text-[#F5F0EC]">
+              {hero.headlineLines.map((line, index) => (
+                <span
+                  key={line}
+                  data-hero-line
+                  className={`block ${
+                    index === hero.accentWordIndex ? "italic text-[#E04448]" : ""
+                  }`}
+                >
+                  {line}
+                </span>
+              ))}
+            </h1>
+
+            <p
+              data-hero-desc
+              className="mt-4 max-w-lg text-sm leading-relaxed text-[#A9A19C] sm:mt-5 sm:text-base lg:text-lg"
+            >
+              {hero.description}
+            </p>
+
+            <div className="mt-6 flex flex-wrap items-center gap-4 sm:mt-8">
+              <div data-hero-cta>
+                <ActionPill href={hero.primaryCta.href} size="md">
+                  {hero.primaryCta.label}
+                </ActionPill>
               </div>
-            ))}
+              <div data-hero-cta>
+                <ActionPill href={hero.secondaryCta.href} variant="secondary">
+                  {hero.secondaryCta.label}
+                </ActionPill>
+              </div>
+            </div>
           </div>
         </div>
       </div>

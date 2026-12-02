@@ -59,7 +59,7 @@ export interface RestaurantConfig {
   };
   hero: {
     eyebrow: string;
-    headlineLines: [string, string, string];
+    headlineLines: string[];
     accentWordIndex: number;
     description: string;
     primaryCta: { label: string; href: string };
@@ -164,7 +164,7 @@ export const restaurantConfig: RestaurantConfig = {
     tagline: "Open-Air & Evening Dining",
     shortDescription:
       "A contemporary dining destination shaped by warm hospitality, open-air evenings, and seasonal plates crafted with care.",
-    locationLabel: "Open-Air Terrace & Dining Room · SoHo",
+    locationLabel: "Open-Air Terrace & Dining Room",
   },
   navigation: {
     links: [
@@ -180,10 +180,10 @@ export const restaurantConfig: RestaurantConfig = {
   },
   hero: {
     eyebrow: "Open-Air Terrace & Evening Dining",
-    headlineLines: ["Where Every", "Meal Becomes", "a Moment."],
-    accentWordIndex: 2,
+    headlineLines: ["Where Every Meal", "Becomes a Moment."],
+    accentWordIndex: 1,
     description:
-      "Warm candlelight, unhurried hospitality, and thoughtfully composed plates—crafted to turn an ordinary evening into something worth lingering over.",
+      "Warm candlelight, unhurried hospitality, and thoughtfully composed plates, crafted to turn an ordinary evening into something worth lingering over.",
     primaryCta: {
       label: "Explore Our Menu",
       href: "#menu",

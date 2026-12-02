@@ -19,7 +19,7 @@ const dmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
-  title: `${restaurantConfig.brand.name} — ${restaurantConfig.brand.tagline}`,
+  title: "The Terrace",
   description: restaurantConfig.brand.shortDescription,
 };
 
