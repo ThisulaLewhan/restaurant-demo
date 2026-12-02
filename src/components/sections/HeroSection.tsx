@@ -300,22 +300,43 @@ export function HeroSection() {
     <section
       id="home"
       ref={sectionRef}
-      className="relative flex min-h-dvh items-center overflow-hidden bg-[#101010] pt-24 pb-10 sm:pt-28 sm:pb-12 lg:pt-28 lg:pb-16"
+      className="relative flex min-h-dvh items-end overflow-hidden bg-[#101010] pt-24 pb-4 sm:pt-28 sm:pb-8 lg:items-center lg:pt-14 lg:pb-16"
     >
-      {/* Desktop Oversized Right-Dominant Plate Stage (breaks out past right edge) */}
+      {/* Hero Background Images (Stationary During Scroll) */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+        <Image
+          src="/images/desktop-bg.png"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="hidden object-cover object-center lg:block"
+        />
+        <Image
+          src="/images/mobile-bg.png"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="block object-cover object-center lg:hidden"
+        />
+        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#101010] to-transparent" />
+      </div>
+
+      {/* Desktop Oversized Right-Dominant Plate Stage (breaks out past right edge, seated on table & napkin) */}
       <div
         data-stage="desktop"
-        className="pointer-events-none hidden lg:block lg:absolute lg:inset-y-0 lg:right-[-8vw] lg:w-[60vw] xl:right-[-6vw] xl:w-[58vw]"
+        className="pointer-events-none hidden lg:block lg:absolute lg:inset-y-0 lg:right-[-8vw] lg:z-10 lg:w-[60vw] xl:right-[-6vw] xl:w-[58vw]"
       >
-        <div className="relative flex h-full w-full items-center justify-center">
+        <div className="relative flex h-full w-full items-end justify-center lg:pb-14 xl:pb-16">
           <div
             data-hero-stage-enter
-            className="relative h-[560px] w-full max-w-[820px] xl:h-[650px] xl:max-w-[920px]"
+            className="relative aspect-video w-full max-w-[820px] xl:max-w-[920px]"
           >
-            {/* Stationary Ground Shadow */}
+            {/* Stationary Ambient Table Cast Shadow */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-16 bottom-10 h-20 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.88)_0%,transparent_72%)] blur-xl"
+              className="pointer-events-none absolute left-[12%] right-[12%] bottom-[1%] h-14 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.9)_0%,rgba(0,0,0,0.55)_52%,transparent_78%)] blur-xl"
             />
 
             {HERO_PLATES.map((plate, index) => {
@@ -332,14 +353,19 @@ export function HeroSection() {
                       : ""
                   }`}
                 >
-                  <div className="relative h-full w-full">
+                  <div className="relative aspect-video w-full">
+                    {/* Tight Plate-to-Table Contact Occlusion Shadow Hugging Plate Bottom */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-[18%] right-[18%] bottom-[4%] h-7 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,1)_0%,rgba(0,0,0,0.88)_50%,transparent_76%)] blur-[6px]"
+                    />
                     <Image
                       src={plate.src}
                       alt={plate.alt}
                       fill
                       priority
                       sizes="(min-width: 1280px) 920px, 820px"
-                      className="object-contain object-center drop-shadow-[0_32px_48px_rgba(0,0,0,0.8)]"
+                      className="object-contain object-center drop-shadow-[0_14px_14px_rgba(0,0,0,0.95)]"
                     />
                   </div>
                 </div>
@@ -350,16 +376,17 @@ export function HeroSection() {
       </div>
 
       <div className="relative z-10 mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10">
-        <div className="grid grid-cols-1 items-center gap-6 sm:gap-8 lg:grid-cols-12 lg:gap-10">
-          {/* Mobile / Tablet Large Plate Stage */}
-          <div data-stage="mobile" className="order-1 flex flex-col items-center lg:hidden">
+        <div className="grid grid-cols-1 items-center gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-10">
+          {/* Mobile / Tablet Large Plate Stage (Seated on Table Surface After Text & Buttons) */}
+          <div data-stage="mobile" className="order-2 mt-2 flex flex-col items-center lg:hidden">
             <div
               data-hero-stage-enter
-              className="relative flex h-[280px] w-[116%] max-w-[520px] items-center justify-center sm:h-[360px] sm:max-w-[620px]"
+              className="relative flex h-[250px] w-[114%] max-w-[490px] translate-y-2 items-center justify-center sm:h-[330px] sm:max-w-[590px] sm:translate-y-4"
             >
+              {/* Stationary Ambient Table Cast Shadow */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-12 bottom-2 h-16 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.85)_0%,transparent_72%)] blur-xl"
+                className="pointer-events-none absolute left-[12%] right-[12%] bottom-[2%] h-14 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.92)_0%,rgba(0,0,0,0.55)_52%,transparent_78%)] blur-xl"
               />
 
               {HERO_PLATES.map((plate, index) => {
@@ -377,13 +404,18 @@ export function HeroSection() {
                     }`}
                   >
                     <div className="relative h-full w-full">
+                      {/* Tight Plate-to-Table Contact Occlusion Shadow */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-[18%] right-[18%] bottom-[4%] h-8 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.98)_0%,rgba(0,0,0,0.8)_48%,transparent_75%)] blur-md"
+                      />
                       <Image
                         src={plate.src}
                         alt={plate.alt}
                         fill
                         priority
-                        sizes="(max-width: 640px) 520px, 620px"
-                        className="object-contain object-center drop-shadow-[0_24px_36px_rgba(0,0,0,0.75)]"
+                        sizes="(max-width: 640px) 490px, 590px"
+                        className="object-contain object-center drop-shadow-[0_20px_22px_rgba(0,0,0,0.9)]"
                       />
                     </div>
                   </div>
@@ -393,7 +425,7 @@ export function HeroSection() {
           </div>
 
           {/* Left Editorial Content — Completely Stationary During Scroll */}
-          <div className="order-2 flex flex-col items-start lg:order-1 lg:col-span-6">
+          <div className="order-1 flex flex-col items-start lg:-mt-8 lg:col-span-6">
             <h1 className="font-serif text-[clamp(2.4rem,5.2vw,4.65rem)] font-medium leading-[1.04] tracking-[-0.02em] text-[#F5F0EC]">
               {hero.headlineLines.map((line, index) => (
                 <span
@@ -410,12 +442,12 @@ export function HeroSection() {
 
             <p
               data-hero-desc
-              className="mt-4 max-w-lg text-sm leading-relaxed text-[#A9A19C] sm:mt-5 sm:text-base lg:text-lg"
+              className="mt-2.5 max-w-lg text-sm leading-relaxed text-[#A9A19C] sm:mt-3 sm:text-base lg:text-lg"
             >
               {hero.description}
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-4 sm:mt-8">
+            <div className="mt-4 flex flex-wrap items-center gap-3.5 sm:mt-6 sm:gap-4">
               <div data-hero-cta>
                 <ActionPill href={hero.primaryCta.href} size="md">
                   {hero.primaryCta.label}
