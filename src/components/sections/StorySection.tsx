@@ -2,65 +2,16 @@
 
 import Image from "next/image";
 import { useRef } from "react";
-import { Check } from "lucide-react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useGSAP } from "@gsap/react";
 import { restaurantConfig } from "@/data/restaurant";
-import { SectionHeading } from "@/components/ui/SectionHeading";
-
-gsap.registerPlugin(ScrollTrigger);
+import { useScrollReveal } from "@/components/animations/useScrollReveal";
 
 /**
- * Our Story — clean editorial split with grounded three-photo venue mosaic
- * and coordinated ScrollTrigger reveal.
+ * Our Story: a scroll-read manifesto followed by a layered venue composition
+ * whose frames drift at different speeds.
  */
 export function StorySection() {
   const sectionRef = useRef<HTMLElement>(null);
-
-  useGSAP(
-    () => {
-      const section = sectionRef.current;
-      if (!section) return;
-
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (reduced) return;
-
-      gsap.from(
-        section.querySelectorAll(
-          "[data-reveal='eyebrow'], [data-reveal='heading'], [data-reveal='copy'], [data-story-pillar]"
-        ),
-        {
-          y: 20,
-          opacity: 0,
-          duration: 0.6,
-          stagger: 0.07,
-          ease: "power2.out",
-          clearProps: "transform,opacity",
-          scrollTrigger: {
-            trigger: section,
-            start: "top 86%",
-            once: true,
-          },
-        }
-      );
-
-      gsap.from("[data-story-photo]", {
-        y: 24,
-        opacity: 0,
-        duration: 0.7,
-        stagger: 0.1,
-        ease: "power2.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: "[data-story-mosaic]",
-          start: "top 86%",
-          once: true,
-        },
-      });
-    },
-    { scope: sectionRef }
-  );
+  useScrollReveal(sectionRef);
 
   const { story } = restaurantConfig;
 
@@ -68,106 +19,103 @@ export function StorySection() {
     <section
       id="story"
       ref={sectionRef}
-      className="relative bg-[#191717] py-20 sm:py-28"
+      className="relative overflow-hidden bg-[#101010] pt-24 pb-28 sm:pt-32 sm:pb-36 lg:pt-40 lg:pb-44"
     >
-      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
-        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
-          {/* Left — narrative text */}
-          <div className="lg:col-span-5">
-            <SectionHeading eyebrow={story.eyebrow} title={story.headline} />
+      <div className="container-x relative">
+        {/* Manifesto */}
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+          <div className="lg:col-span-10">
+            <p
+              data-anim="words"
+              className="font-serif text-[clamp(1.9rem,4.1vw,3.9rem)] font-medium leading-[1.12] tracking-[-0.015em] text-[#F5F0EC]"
+            >
+              {story.headline}{" "}
+              <span className="text-[#A9A19C]">
+                A terrace of warm light, a calm stone-lit dining room, and plates made
+                for evenings that run a little longer than planned.
+              </span>
+            </p>
+          </div>
+        </div>
 
-            <div className="mt-7 space-y-4 text-base leading-relaxed text-[#A9A19C]">
+        {/* Venue composition */}
+        <div className="mt-20 grid grid-cols-12 gap-4 sm:mt-28 sm:gap-6 lg:mt-36">
+          <figure className="col-span-12 lg:col-span-7">
+            <div
+              data-anim="clip"
+              className="relative aspect-[4/3] overflow-hidden rounded-[1.75rem] bg-[#191717] sm:aspect-[16/11] lg:aspect-auto lg:h-full lg:min-h-[560px]"
+            >
+              <div data-anim-inner className="absolute inset-0">
+                <div data-parallax="6" className="absolute -inset-y-[8%] inset-x-0">
+                  <Image
+                    src={story.primaryImage}
+                    alt={story.primaryImageAlt}
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 58vw"
+                    className="object-cover"
+                  />
+                </div>
+              </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"
+              />
+              <figcaption className="absolute bottom-5 left-6 right-6 flex items-end justify-between gap-4 sm:bottom-7 sm:left-8 sm:right-8">
+                <span className="font-serif text-2xl text-[#F5F0EC] sm:text-3xl">
+                  The Open-Air Terrace
+                </span>
+              </figcaption>
+            </div>
+          </figure>
+
+          <div className="col-span-12 flex flex-col justify-between gap-10 lg:col-span-5 lg:pl-8">
+            <div className="space-y-5 text-base leading-relaxed text-[#A9A19C] sm:text-lg lg:pt-6">
               {story.paragraphs.map((paragraph) => (
-                <p key={paragraph} data-reveal="copy">
+                <p key={paragraph} data-anim="fade">
                   {paragraph}
                 </p>
               ))}
             </div>
 
-            <ul className="mt-8 grid grid-cols-1 gap-3 border-t border-white/10 pt-7 sm:grid-cols-2">
-              {story.pillars.map((pillar) => (
-                <li
-                  key={pillar}
-                  data-story-pillar
-                  className="flex items-center gap-3 text-sm text-[#F5F0EC]"
+            <div className="grid grid-cols-2 gap-4 sm:gap-6">
+              <figure data-parallax="-8" className="relative">
+                <div
+                  data-anim="clip"
+                  className="relative aspect-[3/4] overflow-hidden rounded-[1.25rem] bg-[#191717]"
                 >
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#B32632]/50 bg-[#B32632]/15 text-[#E04448]">
-                    <Check className="h-3 w-3" />
-                  </span>
-                  <span>{pillar}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Right — clean grounded venue mosaic */}
-          <div
-            data-story-mosaic
-            className="grid grid-cols-2 gap-4 sm:gap-5 lg:col-span-7"
-          >
-            <div
-              data-story-photo
-              className="col-span-2 relative aspect-[16/10] overflow-hidden rounded-2xl border border-white/10 bg-[#202020]"
-            >
-              <Image
-                src={story.primaryImage}
-                alt={story.primaryImageAlt}
-                fill
-                sizes="(max-width: 1024px) 100vw, 55vw"
-                className="object-cover object-center"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#101010]/70 via-transparent to-transparent"
-              />
-              <div className="absolute bottom-4 left-5">
-                <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-[#E04448]">
-                  Evening Seating
-                </p>
-                <p className="font-serif text-lg text-[#F5F0EC]">
-                  The Open-Air Terrace
-                </p>
-              </div>
-            </div>
-
-            <div
-              data-story-photo
-              className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-white/10 bg-[#202020]"
-            >
-              <Image
-                src={story.secondaryImage}
-                alt={story.secondaryImageAlt}
-                fill
-                sizes="(max-width: 1024px) 50vw, 28vw"
-                className="object-cover object-center"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#101010]/70 via-transparent to-transparent"
-              />
-              <p className="absolute bottom-3 left-4 font-serif text-base text-[#F5F0EC]">
-                The Stone Counter
-              </p>
-            </div>
-
-            <div
-              data-story-photo
-              className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-white/10 bg-[#202020]"
-            >
-              <Image
-                src={story.tertiaryImage}
-                alt={story.tertiaryImageAlt}
-                fill
-                sizes="(max-width: 1024px) 50vw, 28vw"
-                className="object-cover object-center"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#101010]/70 via-transparent to-transparent"
-              />
-              <p className="absolute bottom-3 left-4 font-serif text-base text-[#F5F0EC]">
-                Candlelit Service
-              </p>
+                  <div data-anim-inner className="absolute inset-0">
+                    <Image
+                      src={story.secondaryImage}
+                      alt={story.secondaryImageAlt}
+                      fill
+                      sizes="(max-width: 1024px) 50vw, 20vw"
+                      className="object-cover"
+                    />
+                  </div>
+                </div>
+                <figcaption className="mt-3 text-[0.65rem] uppercase tracking-[0.26em] text-[#A9A19C]">
+                  The Stone Counter
+                </figcaption>
+              </figure>
+              <figure data-parallax="4" className="relative mt-12 sm:mt-20">
+                <div
+                  data-anim="clip"
+                  className="relative aspect-[3/4] overflow-hidden rounded-[1.25rem] bg-[#191717]"
+                >
+                  <div data-anim-inner className="absolute inset-0">
+                    <Image
+                      src={story.tertiaryImage}
+                      alt={story.tertiaryImageAlt}
+                      fill
+                      sizes="(max-width: 1024px) 50vw, 20vw"
+                      className="object-cover"
+                    />
+                  </div>
+                </div>
+                <figcaption className="mt-3 text-[0.65rem] uppercase tracking-[0.26em] text-[#A9A19C]">
+                  Candlelit Service
+                </figcaption>
+              </figure>
             </div>
           </div>
         </div>

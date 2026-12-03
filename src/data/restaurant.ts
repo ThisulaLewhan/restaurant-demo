@@ -8,7 +8,6 @@ export interface MenuPreviewItem {
   name: string;
   category: "First Plates" | "Handmade Pasta" | "From the Grill" | "Sweet Finishes";
   description: string;
-  note: string;
   price: string;
   image: string;
   aspect: "square" | "portrait";
@@ -25,9 +24,19 @@ export interface FullMenuCategory {
   items: FullMenuEntry[];
 }
 
+export interface SignatureDish {
+  id: string;
+  index: string;
+  name: string;
+  description: string;
+  ingredients: string[];
+  plateImage: string;
+  plateAlt: string;
+  ingredientsImage: string;
+}
+
 export interface ExperiencePillar {
   id: string;
-  eyebrow: string;
   title: string;
   description: string;
   highlights: string[];
@@ -72,7 +81,6 @@ export interface RestaurantConfig {
     }[];
   };
   story: {
-    eyebrow: string;
     headline: string;
     paragraphs: string[];
     primaryImage: string;
@@ -81,29 +89,24 @@ export interface RestaurantConfig {
     secondaryImageAlt: string;
     tertiaryImage: string;
     tertiaryImageAlt: string;
-    pillars: string[];
+  };
+  marquee: string[];
+  signatures: {
+    headline: string;
+    items: SignatureDish[];
   };
   menuShowcase: {
-    eyebrow: string;
     headline: string;
     subheadline: string;
-    seasonBadge: string;
     featuredItems: MenuPreviewItem[];
-    categories: {
-      name: string;
-      summary: string;
-    }[];
     fullMenu: FullMenuCategory[];
-    ctaLabel: string;
+    serviceNote: string;
   };
   experience: {
-    eyebrow: string;
     headline: string;
-    subheadline: string;
     items: ExperiencePillar[];
   };
   celebrations: {
-    eyebrow: string;
     headline: string;
     description: string;
     primaryImage: string;
@@ -114,13 +117,10 @@ export interface RestaurantConfig {
     ctaHref: string;
   };
   gallery: {
-    eyebrow: string;
     headline: string;
-    subheadline: string;
     items: GalleryItem[];
   };
   visit: {
-    eyebrow: string;
     headline: string;
     subheadline: string;
     valetNote: string;
@@ -147,7 +147,6 @@ export interface RestaurantConfig {
       href: string;
     }[];
     directionsCta: string;
-    contactCta: string;
   };
   footer: {
     note: string;
@@ -211,7 +210,6 @@ export const restaurantConfig: RestaurantConfig = {
     ],
   },
   story: {
-    eyebrow: "Our Story",
     headline: "More Than a Place to Dine.",
     paragraphs: [
       "Designed around the warmth of shared tables and unhurried evenings, The Terrace brings together an inviting open-air setting and a calm, atmospheric dining room.",
@@ -226,19 +224,57 @@ export const restaurantConfig: RestaurantConfig = {
     tertiaryImage: "/images/table-setting.jpg",
     tertiaryImageAlt:
       "Intimate restaurant table setting with dark ceramic plates, glassware, and warm candlelight",
-    pillars: [
-      "Open-Air Terrace Seating",
-      "Intimate Bar & Counter",
-      "Warm Evening Atmosphere",
-      "Thoughtful Table Hospitality",
+  },
+  marquee: [
+    "Open-Air Terrace",
+    "Kottu & Wok Classics",
+    "Handmade Pasta",
+    "Open-Fire Grill",
+    "Candlelit Evenings",
+    "Shared Tables",
+  ],
+  signatures: {
+    headline: "Signature Plates",
+    items: [
+      {
+        id: "kottu",
+        index: "01",
+        name: "Chicken Kottu",
+        description:
+          "Ribbons of chopped roti worked on the griddle with spiced chicken, crisp cabbage, carrot, scallion, and a bite of green chilli.",
+        ingredients: ["Chopped roti", "Spiced chicken", "Cabbage", "Carrot", "Green chilli"],
+        plateImage: "/images/kottu.png",
+        plateAlt: "Spiced chicken kottu roti on a matte black ceramic plate",
+        ingredientsImage: "/images/Kottu-Ingredient.png",
+      },
+      {
+        id: "noodles",
+        index: "02",
+        name: "Wok-Tossed Noodles",
+        description:
+          "Springy noodles seared in a smoking wok with chicken, soft egg, cabbage, and julienned carrot, finished with fresh scallion.",
+        ingredients: ["Egg noodles", "Seared chicken", "Soft egg", "Carrot", "Scallion"],
+        plateImage: "/images/noodles.png",
+        plateAlt: "Wok-tossed chicken noodles with vegetables on a matte black ceramic plate",
+        ingredientsImage: "/images/Noodle-Ingredients.png",
+      },
+      {
+        id: "rice",
+        index: "03",
+        name: "Wok-Seared Fried Rice",
+        description:
+          "Fragrant rice charred at the edges, folded with golden chicken, scrambled egg, red onion, carrot, and spring onion.",
+        ingredients: ["Fried rice", "Golden chicken", "Scrambled egg", "Red onion", "Spring onion"],
+        plateImage: "/images/rice.png",
+        plateAlt: "Wok-seared chicken fried rice on a matte black ceramic plate",
+        ingredientsImage: "/images/FriedRice-Ingredients.png",
+      },
     ],
   },
   menuShowcase: {
-    eyebrow: "Seasonal Kitchen",
-    headline: "Composed with Intention.",
+    headline: "The Menu",
     subheadline:
-      "An evening menu shaped by coastal seafood, hand-rolled pasta, and open-fire cuts—prepared fresh for every service.",
-    seasonBadge: "Autumn / Winter Evening Service · Fresh Daily",
+      "Seafood, handmade pasta, and cuts from the open grill.",
     featuredItems: [
       {
         id: "pasta",
@@ -246,7 +282,6 @@ export const restaurantConfig: RestaurantConfig = {
         category: "Handmade Pasta",
         description:
           "Silky ribbon pasta folded with roasted wild mushrooms, shaved black truffle, and 24-month aged Parmigiano.",
-        note: "Chef's Signature",
         price: "$34",
         image: "/images/dish-pasta.jpg",
         aspect: "square",
@@ -257,7 +292,6 @@ export const restaurantConfig: RestaurantConfig = {
         category: "First Plates",
         description:
           "Caramelized golden scallops finished with charred blood orange, crimson chili oil, and delicate sea greens.",
-        note: "Coastal Selection",
         price: "$28",
         image: "/images/dish-seafood.jpg",
         aspect: "square",
@@ -268,7 +302,6 @@ export const restaurantConfig: RestaurantConfig = {
         category: "From the Grill",
         description:
           "Flame-rested dry-aged prime cut sliced with charred shallots, roasted garlic confit, and rosemary jus.",
-        note: "Evening Grill",
         price: "$56",
         image: "/images/dish-grill.jpg",
         aspect: "square",
@@ -279,28 +312,9 @@ export const restaurantConfig: RestaurantConfig = {
         category: "Sweet Finishes",
         description:
           "Velvety 70% dark cocoa ganache layered with toasted Piedmont hazelnuts and macerated blackberries.",
-        note: "Patisserie Finish",
         price: "$18",
         image: "/images/dish-dessert.jpg",
         aspect: "square",
-      },
-    ],
-    categories: [
-      {
-        name: "First Plates & Small Shares",
-        summary: "Light, vibrant starters built for passing across the table.",
-      },
-      {
-        name: "Fire & Kitchen Mains",
-        summary: "Hearty, richly finished plates anchored by careful technique.",
-      },
-      {
-        name: "Artisanal Pastas & Bowls",
-        summary: "Comforting textures layered with herbs, reductions, and warmth.",
-      },
-      {
-        name: "Evening Desserts & Pours",
-        summary: "Measured sweet finishes and pairings to close the night slowly.",
       },
     ],
     fullMenu: [
@@ -370,17 +384,14 @@ export const restaurantConfig: RestaurantConfig = {
         ],
       },
     ],
-    ctaLabel: "View Full Menu",
+    serviceNote:
+      "Served Tuesday through Sunday from 5:00 PM. Ask your server about wine pairings and dietary accommodations.",
   },
   experience: {
-    eyebrow: "The Dining Experience",
-    headline: "Atmosphere Shaped for Every Evening.",
-    subheadline:
-      "Three distinct moods under one roof—each composed for comfort, warmth, and an unmistakable sense of place.",
+    headline: "Where You’ll Dine",
     items: [
       {
         id: "terrace",
-        eyebrow: "01 — Outdoors",
         title: "The Open-Air Terrace",
         description:
           "Step outside beneath warm evening lights and natural greenery. The terrace pairs crisp evening air with intimate candlelit tables built for relaxed conversation.",
@@ -390,7 +401,6 @@ export const restaurantConfig: RestaurantConfig = {
       },
       {
         id: "counter",
-        eyebrow: "02 — Indoors",
         title: "The Dining Room & Counter",
         description:
           "Inside, dark architectural textures and soft amber pendants create an inviting retreat—whether seated at the bar counter or tucked into an intimate booth.",
@@ -400,7 +410,6 @@ export const restaurantConfig: RestaurantConfig = {
       },
       {
         id: "table",
-        eyebrow: "03 — Detail",
         title: "Crafted Table Settings",
         description:
           "Tactile stoneware, warm brass accents, and freshly poured glassware set the tone before the first plate arrives—every detail considered without feeling formal.",
@@ -411,10 +420,9 @@ export const restaurantConfig: RestaurantConfig = {
     ],
   },
   celebrations: {
-    eyebrow: "Gatherings & Celebrations",
-    headline: "Good Food. Great Company. Memorable Moments.",
+    headline: "Celebrate at The Terrace.",
     description:
-      "From milestone birthday dinners to long-overdue reunions around a shared table, The Terrace offers a warm setting where every toast feels personal.",
+      "From birthday dinners to long-overdue reunions, The Terrace is a warm setting for gathering around a shared table.",
     primaryImage: "/images/celebration-toast.jpg",
     primaryImageAlt:
       "Friends raising wine glasses in a celebratory toast over dinner at a warmly lit table",
@@ -425,10 +433,7 @@ export const restaurantConfig: RestaurantConfig = {
     ctaHref: "#visit",
   },
   gallery: {
-    eyebrow: "Visual Portfolio",
-    headline: "Inside the Frame.",
-    subheadline:
-      "Moments from the kitchen, the terrace, and the tables that bring people together.",
+    headline: "Gallery",
     items: [
       {
         id: "gal-terrace",
@@ -514,10 +519,9 @@ export const restaurantConfig: RestaurantConfig = {
     ],
   },
   visit: {
-    eyebrow: "Visit Us",
     headline: "Find Your Table.",
     subheadline:
-      "Join us for evening service in the dining room or beneath the open-air terrace lights. Walk-ins welcome at the stone counter.",
+      "Evening service in the dining room and on the terrace. Walk-ins are welcome at the stone counter.",
     valetNote: "Complimentary evening valet available Thursday through Sunday from 5:30 PM.",
     address: {
       line1: "428 Mercer Street, Suite 2B",
@@ -543,10 +547,9 @@ export const restaurantConfig: RestaurantConfig = {
       { platform: "MapPin", label: "Directions", href: "https://maps.google.com/?q=428+Mercer+Street+New+York+NY" },
     ],
     directionsCta: "Get Directions",
-    contactCta: "Contact Us",
   },
   footer: {
-    note: "SoHo, New York · Open-Air Terrace & Evening Dining",
+    note: "Open-air and evening dining in SoHo, New York.",
     copyrightOwner: "THE TERRACE",
   },
 };

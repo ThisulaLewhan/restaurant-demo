@@ -1,165 +1,126 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useGSAP } from "@gsap/react";
 import { restaurantConfig } from "@/data/restaurant";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-
-gsap.registerPlugin(ScrollTrigger);
+import { PLAY_ONCE, useScrollReveal } from "@/components/animations/useScrollReveal";
 
 /**
- * Dining Experience — sticky left editorial navigation paired with
- * atmospheric space cards and smooth ScrollTrigger reveals.
+ * Dining Experience: full-height panels that stack over one another. As the
+ * next space slides in, the previous one recedes and dims.
  */
 export function ExperienceSection() {
   const sectionRef = useRef<HTMLElement>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
-
   const { experience } = restaurantConfig;
 
-  useGSAP(
-    () => {
-      const section = sectionRef.current;
-      if (!section) return;
+  useScrollReveal(sectionRef, (section) => {
+    const panels = gsap.utils.toArray<HTMLElement>("[data-exp-panel]", section);
 
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (reduced) return;
+    panels.forEach((panel, i) => {
+      const card = panel.querySelector<HTMLElement>("[data-exp-card]");
+      const img = panel.querySelector<HTMLElement>("[data-exp-img]");
+      const copy = panel.querySelectorAll<HTMLElement>("[data-exp-copy]");
 
-      gsap.from(
-        section.querySelectorAll(
-          "[data-reveal='eyebrow'], [data-reveal='heading'], [data-reveal='copy']"
-        ),
-        {
-          y: 20,
-          opacity: 0,
-          duration: 0.6,
-          stagger: 0.07,
-          ease: "power2.out",
-          clearProps: "transform,opacity",
-          scrollTrigger: {
-            trigger: section,
-            start: "top 86%",
-            once: true,
-          },
-        }
-      );
+      if (img) {
+        gsap.fromTo(
+          img,
+          { scale: 1.25 },
+          {
+            scale: 1,
+            ease: "none",
+            scrollTrigger: { trigger: panel, start: "top bottom", end: "top top", scrub: true },
+          }
+        );
+      }
 
-      const cards = gsap.utils.toArray<HTMLElement>("[data-exp-card]", section);
-      cards.forEach((card, index) => {
-        gsap.from(card, {
-          y: 24,
-          opacity: 0,
-          duration: 0.65,
-          ease: "power2.out",
-          clearProps: "transform,opacity",
-          scrollTrigger: {
-            trigger: card,
-            start: "top 88%",
-            once: true,
-          },
-        });
-
-        ScrollTrigger.create({
-          trigger: card,
-          start: "top center",
-          end: "bottom center",
-          onEnter: () => setActiveIndex(index),
-          onEnterBack: () => setActiveIndex(index),
-        });
+      gsap.from(copy, {
+        y: 40,
+        autoAlpha: 0,
+        duration: 1.1,
+        stagger: 0.08,
+        ease: "expo.out",
+        scrollTrigger: { trigger: panel, start: "top 55%", toggleActions: PLAY_ONCE },
       });
-    },
-    { scope: sectionRef }
-  );
+
+      const next = panels[i + 1];
+      if (card && next) {
+        const shade = card.querySelector("[data-exp-shade]");
+        const tl = gsap.timeline({
+          scrollTrigger: { trigger: next, start: "top bottom", end: "top top", scrub: true },
+        });
+        tl.fromTo(card, { scale: 1 }, { scale: 0.92, ease: "none" }).fromTo(
+          shade,
+          { opacity: 0 },
+          { opacity: 0.7, ease: "none" },
+          0
+        );
+      }
+    });
+  });
 
   return (
-    <section
-      id="experience"
-      ref={sectionRef}
-      className="relative bg-[#191717] py-20 sm:py-28"
-    >
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:gap-14 lg:px-10">
-        {/* Sticky Left Column */}
-        <div className="lg:col-span-5">
-          <div className="lg:sticky lg:top-28">
-            <SectionHeading
-              eyebrow={experience.eyebrow}
-              title={experience.headline}
-              subtitle={experience.subheadline}
-            />
+    <section id="experience" ref={sectionRef} className="relative bg-[#191717] pt-28 sm:pt-36 lg:pt-44">
+      <div className="container-x">
+        <SectionHeading title={experience.headline} />
+      </div>
 
-            {/* Interactive Space Index */}
-            <div className="mt-9 hidden space-y-2.5 border-t border-white/10 pt-7 lg:block">
-              {experience.items.map((item, idx) => {
-                const isActive = activeIndex === idx;
-                return (
-                  <a
-                    key={item.id}
-                    href={`#exp-${item.id}`}
-                    onClick={() => setActiveIndex(idx)}
-                    className={`block rounded-xl border-l-2 px-4 py-3.5 transition-all duration-200 ${
-                      isActive
-                        ? "border-l-[#E04448] bg-[#202020] text-[#F5F0EC]"
-                        : "border-l-transparent bg-transparent text-[#A9A19C] hover:bg-[#202020]/50 hover:text-[#F5F0EC]"
-                    }`}
-                  >
-                    <span className="block text-[10px] font-medium uppercase tracking-[0.22em] text-[#E04448]">
-                      {item.eyebrow}
-                    </span>
-                    <span className="mt-0.5 block font-serif text-xl">{item.title}</span>
-                  </a>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* Right Editorial Stack */}
-        <div className="space-y-8 lg:col-span-7">
-          {experience.items.map((item) => (
+      <div className="mt-16 pb-6 sm:mt-24 sm:pb-8">
+        {experience.items.map((item, i) => (
+          <div
+            key={item.id}
+            id={`exp-${item.id}`}
+            data-exp-panel
+            className="sticky top-0 flex h-dvh items-center px-3 pb-3 pt-[72px] sm:px-6 sm:pb-6 sm:pt-[84px]"
+            style={{ zIndex: i + 1 }}
+          >
             <article
-              key={item.id}
-              id={`exp-${item.id}`}
               data-exp-card
-              className="group overflow-hidden rounded-2xl border border-white/10 bg-[#202020] transition-colors duration-300 hover:border-[#B32632]/45"
+              className="relative h-full w-full origin-top overflow-hidden rounded-[1.75rem] bg-[#101010] will-change-transform sm:rounded-[2.25rem]"
             >
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#101010]">
+              <div data-exp-img className="absolute inset-0">
                 <Image
                   src={item.image}
                   alt={item.imageAlt}
                   fill
-                  sizes="(max-width: 1024px) 100vw, 55vw"
-                  className="object-cover object-center transition-transform duration-700 group-hover:scale-[1.03]"
+                  sizes="100vw"
+                  className="object-cover"
                 />
               </div>
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/25 lg:bg-gradient-to-r lg:from-black/85 lg:via-black/35 lg:to-transparent"
+              />
 
-              <div className="p-7 sm:p-9">
-                <span className="text-[11px] font-medium uppercase tracking-[0.24em] text-[#E04448]">
-                  {item.eyebrow}
-                </span>
-                <h3 className="mt-2 font-serif text-3xl font-medium text-[#F5F0EC]">
-                  {item.title}
-                </h3>
-                <p className="mt-3 text-sm leading-relaxed text-[#A9A19C] sm:text-base">
-                  {item.description}
-                </p>
+              <div
+                data-exp-shade
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-10 bg-black opacity-0"
+              />
 
-                <div className="mt-6 flex flex-wrap gap-2">
-                  {item.highlights.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-full border border-white/10 bg-[#191717] px-3.5 py-1.5 text-xs text-[#F5F0EC]/85"
-                    >
-                      {tag}
-                    </span>
-                  ))}
+              <div className="absolute inset-0 flex flex-col justify-end p-6 sm:p-10 lg:p-16">
+                <div className="max-w-xl">
+                  <h3
+                    data-exp-copy
+                    className="font-serif text-[clamp(2.4rem,5.5vw,5rem)] font-medium leading-[0.98] tracking-[-0.025em] text-[#F5F0EC]"
+                  >
+                    {item.title}
+                  </h3>
+                  <p
+                    data-exp-copy
+                    className="mt-5 text-base leading-relaxed text-[#F5F0EC]/75 sm:text-lg"
+                  >
+                    {item.description}
+                  </p>
+                  <p data-exp-copy className="mt-6 text-sm text-[#F5F0EC]/60">
+                    {item.highlights.join(" / ")}
+                  </p>
                 </div>
               </div>
             </article>
-          ))}
-        </div>
+          </div>
+        ))}
       </div>
     </section>
   );
