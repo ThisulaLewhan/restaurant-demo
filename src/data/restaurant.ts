@@ -3,27 +3,6 @@ export interface NavLink {
   href: string;
 }
 
-export interface MenuPreviewItem {
-  id: string;
-  name: string;
-  category: "First Plates" | "Handmade Pasta" | "From the Grill" | "Sweet Finishes";
-  description: string;
-  price: string;
-  image: string;
-  aspect: "square" | "portrait";
-}
-
-export interface FullMenuEntry {
-  name: string;
-  description: string;
-  price: string;
-}
-
-export interface FullMenuCategory {
-  name: string;
-  items: FullMenuEntry[];
-}
-
 export interface SignatureDish {
   id: string;
   index: string;
@@ -98,8 +77,6 @@ export interface RestaurantConfig {
   menuShowcase: {
     headline: string;
     subheadline: string;
-    featuredItems: MenuPreviewItem[];
-    fullMenu: FullMenuCategory[];
     serviceNote: string;
   };
   experience: {
@@ -273,117 +250,7 @@ export const restaurantConfig: RestaurantConfig = {
   },
   menuShowcase: {
     headline: "The Menu",
-    subheadline:
-      "Seafood, handmade pasta, and cuts from the open grill.",
-    featuredItems: [
-      {
-        id: "pasta",
-        name: "Hand-Rolled Truffle Tagliatelle",
-        category: "Handmade Pasta",
-        description:
-          "Silky ribbon pasta folded with roasted wild mushrooms, shaved black truffle, and 24-month aged Parmigiano.",
-        price: "$34",
-        image: "/images/dish-pasta.jpg",
-        aspect: "square",
-      },
-      {
-        id: "seafood",
-        name: "Pan-Seared Atlantic Scallops",
-        category: "First Plates",
-        description:
-          "Caramelized golden scallops finished with charred blood orange, crimson chili oil, and delicate sea greens.",
-        price: "$28",
-        image: "/images/dish-seafood.jpg",
-        aspect: "square",
-      },
-      {
-        id: "grill",
-        name: "Char-Seared Prime Striploin",
-        category: "From the Grill",
-        description:
-          "Flame-rested dry-aged prime cut sliced with charred shallots, roasted garlic confit, and rosemary jus.",
-        price: "$56",
-        image: "/images/dish-grill.jpg",
-        aspect: "square",
-      },
-      {
-        id: "dessert",
-        name: "Dark Ganache & Berry Tart",
-        category: "Sweet Finishes",
-        description:
-          "Velvety 70% dark cocoa ganache layered with toasted Piedmont hazelnuts and macerated blackberries.",
-        price: "$18",
-        image: "/images/dish-dessert.jpg",
-        aspect: "square",
-      },
-    ],
-    fullMenu: [
-      {
-        name: "First Plates & Small Shares",
-        items: [
-          {
-            name: "Pan-Seared Atlantic Scallops",
-            description: "Charred citrus, crimson chili oil, sea fennel",
-            price: "$28",
-          },
-          {
-            name: "Burrata & Roasted Fig",
-            description: "Aged balsamic glaze, toasted sourdough, flaky sea salt",
-            price: "$22",
-          },
-          {
-            name: "Charred Octopus Carpaccio",
-            description: "Preserved lemon, smoked paprika oil, pickled shallots",
-            price: "$25",
-          },
-        ],
-      },
-      {
-        name: "Artisanal Pastas",
-        items: [
-          {
-            name: "Hand-Rolled Truffle Tagliatelle",
-            description: "Wild chanterelles, shaved black truffle, aged Parmigiano",
-            price: "$34",
-          },
-          {
-            name: "Saffron Lobster Linguine",
-            description: "Sweet cherry tomatoes, garlic confit, basil oil",
-            price: "$42",
-          },
-        ],
-      },
-      {
-        name: "From the Grill & Mains",
-        items: [
-          {
-            name: "Char-Seared Prime Striploin",
-            description: "Charred shallots, roasted garlic, rosemary jus",
-            price: "$56",
-          },
-          {
-            name: "Pan-Roasted Mediterranean Branzino",
-            description: "Fennel pollen, olive tapenade, blistered tomatoes",
-            price: "$44",
-          },
-        ],
-      },
-      {
-        name: "Sweet Finishes",
-        items: [
-          {
-            name: "Dark Ganache & Berry Tart",
-            description: "Toasted hazelnuts, macerated berries, crème fraîche",
-            price: "$18",
-          },
-          {
-            name: "Espresso Mascarpone Tiramisu",
-            description: "Savoiardi, dark cocoa dust, aged marsala",
-            price: "$16",
-          },
-        ],
-      },
-    ],
+    subheadline: "Kottu, fried rice, noodles, seafood small plates and Sri Lankan desserts.",
     serviceNote:
       "Served Tuesday through Sunday from 5:00 PM. Ask your server about wine pairings and dietary accommodations.",
   },

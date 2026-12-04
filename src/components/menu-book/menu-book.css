@@ -1,0 +1,500 @@
+/*
+ * Menu book styles. Page content is sized in em from one root font size per
+ * page (derived from the page width with container units), so the same layout
+ * holds on desktop spreads and on mobile pages.
+ *
+ * Layers: .mb-book (GSAP entrance) > .mb-shift (CSS-transitioned centering and
+ * mobile panning, real-time so it stays in step with the page-flip engine)
+ * > board, page stacks, shadow and the engine host.
+ */
+
+:root {
+  --mb-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --mb-turn: 0.9s;
+  --mb-ease: cubic-bezier(0.45, 0.05, 0.35, 1);
+}
+
+.mb-stage {
+  container-type: inline-size;
+  width: 100%;
+  max-width: 1000px;
+  margin-inline: auto;
+}
+
+/*
+ * Reserved space: keeps layout stable while the book loads.
+ * Mobile: one page is 86% of the width (5:7), the facing page runs off-screen.
+ */
+.mb-slot {
+  /* Font variables come from next/font classes on this element, so resolve them here. */
+  --mb-display: var(--font-cinzel), Georgia, serif;
+  --mb-serif: var(--font-playfair), Georgia, serif;
+  --mb-sans: var(--font-dm-sans), system-ui, sans-serif;
+  position: relative;
+  aspect-ratio: 1 / 1.204;
+  /* A printed menu: nothing to select, drag or long-press. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.mb-slot img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+@container (min-width: 640px) {
+  .mb-slot {
+    aspect-ratio: 10 / 7;
+  }
+}
+
+.mb-book {
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y;
+  will-change: transform, opacity;
+}
+
+.mb-shift {
+  position: absolute;
+  inset: 0;
+  transition: transform var(--mb-turn) var(--mb-ease);
+}
+@container (max-width: 639.98px) {
+  .mb-shift {
+    right: auto;
+    width: 172%;
+  }
+}
+.mb-shift.is-instant,
+.mb-shift.is-instant > * {
+  transition: none !important;
+}
+
+/* Higher specificity than the library's runtime stylesheet. */
+.mb-book .mb-host {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+}
+
+/* Hardcover board under an open spread. */
+.mb-base {
+  position: absolute;
+  inset: -2.2% -1.8% -2.8%;
+  border-radius: 0.45rem;
+  background: linear-gradient(150deg, #3b0e15, #200a0e 60%, #150608);
+  box-shadow:
+    0 2.5rem 4rem -1.25rem rgba(0, 0, 0, 0.85),
+    0 0.5rem 1.25rem rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  /* Gone the moment a cover starts to turn, so nothing shows beside a closing book. */
+  transition: opacity 0.12s ease;
+}
+
+/* Edges of the stacked boards either side of the open spread. */
+.mb-stack {
+  position: absolute;
+  top: 0.5%;
+  bottom: 0.5%;
+  width: 1.4%;
+  opacity: 0;
+  background: repeating-linear-gradient(180deg, #3a2e2f 0 2px, #120d0e 2px 4px);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+  transition: opacity 0.12s ease;
+}
+.mb-stack--left {
+  left: -1.25%;
+  border-radius: 3px 0 0 3px;
+}
+.mb-stack--right {
+  right: -1.25%;
+  border-radius: 0 3px 3px 0;
+}
+
+/* Shadow cast by the closed book (one page wide). */
+.mb-closed-shadow {
+  position: absolute;
+  top: 1%;
+  bottom: -1.2%;
+  right: 0;
+  width: 50%;
+  border-radius: 0.3rem;
+  box-shadow:
+    0 2rem 3rem -0.75rem rgba(0, 0, 0, 0.85),
+    0 0.4rem 1rem rgba(0, 0, 0, 0.55),
+    0.35rem 0 0 -0.05rem #241012;
+  /* Returns only once the cover has landed. */
+  transition: opacity 0.3s ease var(--mb-turn);
+}
+.mb-shift[data-end="back"] .mb-closed-shadow {
+  right: auto;
+  left: 0;
+  box-shadow:
+    0 2rem 3rem -0.75rem rgba(0, 0, 0, 0.85),
+    0 0.4rem 1rem rgba(0, 0, 0, 0.55),
+    -0.35rem 0 0 -0.05rem #241012;
+}
+
+/* The board and page edges appear only after the cover has landed open. */
+.mb-shift[data-open="true"] .mb-base,
+.mb-shift[data-open="true"] .mb-stack {
+  opacity: 1;
+  transition: opacity 0.35s ease var(--mb-turn);
+}
+.mb-shift[data-open="true"] .mb-closed-shadow {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+/* ---------- Pages (rigid boards) ---------- */
+
+.mb-sheet {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  overflow: hidden;
+}
+
+.mb-body {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 10cqw 9.5cqw 12cqw;
+  font-size: max(11.5px, 2.75cqw);
+  line-height: 1.45;
+}
+
+.mb-paper {
+  color: #f5f0ec;
+  font-family: var(--mb-sans);
+  background:
+    radial-gradient(70% 45% at 85% 100%, rgba(179, 38, 50, 0.14), transparent 70%),
+    radial-gradient(110% 70% at 50% 0%, rgba(255, 255, 255, 0.045), transparent 62%),
+    linear-gradient(#181213, #100c0c);
+  /* Board edge: thin highlight and an inner bevel. */
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 0 0 3px rgba(0, 0, 0, 0.45),
+    inset 0 0 2.5em rgba(0, 0, 0, 0.45);
+}
+.mb-paper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.16;
+  mix-blend-mode: soft-light;
+  background-image: var(--mb-noise);
+}
+/* Shading toward the spine. */
+.mb-paper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.mb-page.--right .mb-paper::before {
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.2) 4%, transparent 12%);
+}
+.mb-page.--left .mb-paper::before {
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.2) 4%, transparent 12%);
+}
+
+.mb-title {
+  margin: 0;
+  font-family: var(--mb-display);
+  font-size: 1.9em;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f5f0ec;
+}
+.mb-title em {
+  font-style: normal;
+  color: #e04448;
+}
+.mb-intro {
+  margin: 0.8em 0 0;
+  max-width: 24em;
+  font-family: var(--mb-serif);
+  font-size: 0.95em;
+  font-style: italic;
+  color: #a9a19c;
+}
+
+/* Plate cut-outs sit directly on the page with a low red glow. */
+.mb-photo {
+  position: relative;
+  flex: none;
+  aspect-ratio: 16 / 9;
+  margin-inline: -3cqw;
+}
+.mb-photo::before {
+  content: "";
+  position: absolute;
+  inset: 6% 10%;
+  background: radial-gradient(closest-side, rgba(179, 38, 50, 0.3), transparent);
+  filter: blur(1.2em);
+}
+.mb-photo img {
+  z-index: 1;
+  filter: drop-shadow(0 0.7em 0.7em rgba(0, 0, 0, 0.65));
+}
+.mb-photo--top {
+  margin-top: 0.6em;
+}
+.mb-photo--bottom {
+  margin-top: auto;
+}
+@container (max-width: 400px) {
+  .mb-photo {
+    aspect-ratio: 2 / 1;
+  }
+}
+
+.mb-items {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05em;
+  margin: 1.5em 0 0;
+  padding: 0;
+  list-style: none;
+}
+.mb-photo--top + .mb-items {
+  margin-top: 1.3em;
+}
+.mb-items--roomy {
+  gap: 2em;
+  margin-top: 2.6em;
+}
+.mb-item-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1em;
+}
+.mb-name {
+  font-family: var(--mb-serif);
+  font-size: 1.28em;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #f5f0ec;
+}
+.mb-price {
+  flex: none;
+  font-family: var(--mb-serif);
+  font-size: 1em;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  font-variant-numeric: lining-nums;
+  color: #e04448;
+}
+.mb-desc {
+  margin: 0.2em 0 0;
+  font-size: 0.84em;
+  color: #a9a19c;
+}
+
+.mb-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 2.2em;
+  margin-top: 2.6em;
+}
+.mb-group-title {
+  margin: 0 0 0.6em;
+  font-family: var(--mb-serif);
+  font-size: 1.25em;
+  font-style: italic;
+  color: #e04448;
+}
+.mb-group-list {
+  display: grid;
+  gap: 0.45em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mb-group-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1em;
+  font-size: 0.98em;
+}
+.mb-group-row span:first-child {
+  font-family: var(--mb-serif);
+  font-size: 1.08em;
+}
+.mb-group-row span:last-child {
+  font-family: var(--mb-serif);
+  font-variant-numeric: lining-nums;
+  color: #e04448;
+}
+
+.mb-folio {
+  position: absolute;
+  bottom: 6cqw;
+  font-family: var(--mb-display);
+  font-size: max(10px, 2.2cqw);
+  letter-spacing: 0.22em;
+  color: #6f6560;
+}
+.mb-page.--right .mb-folio {
+  right: 9.5cqw;
+}
+.mb-page.--left .mb-folio {
+  left: 9.5cqw;
+}
+
+/* ---------- Covers ---------- */
+
+.mb-cover {
+  color: #f1e6d8;
+  font-family: var(--mb-sans);
+  background:
+    radial-gradient(90% 70% at 50% 35%, rgba(255, 255, 255, 0.05), transparent 70%),
+    linear-gradient(145deg, #4a1219 0%, #2e0b10 55%, #1f070b 100%);
+}
+.mb-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.4;
+  mix-blend-mode: soft-light;
+  background-image: var(--mb-noise);
+}
+/* Hinge groove along the spine edge. */
+.mb-cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 0 0 3px rgba(0, 0, 0, 0.35);
+}
+.mb-page.--right .mb-cover::before {
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.5), rgba(255, 255, 255, 0.07) 2.5%, rgba(0, 0, 0, 0.18) 4%, transparent 9%);
+}
+.mb-page.--left .mb-cover::before {
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.5), rgba(255, 255, 255, 0.07) 2.5%, rgba(0, 0, 0, 0.18) 4%, transparent 9%);
+}
+
+/* Blind-tooled double frame with small corner diamonds. */
+.mb-frame {
+  position: absolute;
+  inset: 5.5cqw;
+  border: 1px solid rgba(224, 68, 72, 0.4);
+  pointer-events: none;
+}
+.mb-frame::before {
+  content: "";
+  position: absolute;
+  inset: 1.3cqw;
+  border: 1px solid rgba(241, 230, 216, 0.14);
+}
+.mb-frame::after {
+  content: "";
+  position: absolute;
+  inset: -1.2cqw;
+  background:
+    linear-gradient(45deg, transparent 42%, #e04448 42% 58%, transparent 58%) 0 0 / 2.4cqw 2.4cqw no-repeat,
+    linear-gradient(45deg, transparent 42%, #e04448 42% 58%, transparent 58%) 100% 0 / 2.4cqw 2.4cqw no-repeat,
+    linear-gradient(45deg, transparent 42%, #e04448 42% 58%, transparent 58%) 0 100% / 2.4cqw 2.4cqw no-repeat,
+    linear-gradient(45deg, transparent 42%, #e04448 42% 58%, transparent 58%) 100% 100% / 2.4cqw 2.4cqw no-repeat;
+  opacity: 0.7;
+}
+
+.mb-cover .mb-body {
+  z-index: 1;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 13cqw 11cqw 11cqw;
+  background: radial-gradient(60% 45% at 50% 48%, rgba(255, 235, 210, 0.06), transparent 70%);
+}
+.mb-cover-brand {
+  margin-top: 1.4em;
+  font-family: var(--mb-display);
+  font-size: 0.8em;
+  letter-spacing: 0.42em;
+  color: rgba(241, 230, 216, 0.72);
+}
+.mb-cover-title {
+  margin: 0.4em 0 0;
+  font-family: var(--mb-display);
+  font-size: 3.4em;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.55));
+}
+@container (max-width: 400px) {
+  .mb-cover-title {
+    font-size: 2.9em;
+  }
+}
+
+
+
+/* Champagne foil, used on the back cover. */
+.mb-foil {
+  background: linear-gradient(180deg, #f7e9d6 0%, #dcb88f 42%, #a97a52 58%, #ecd3b2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.mb-medallion {
+  width: 7.2em;
+  height: 7.2em;
+}
+.mb-back-brand {
+  margin: 1.1em 0 0;
+  font-family: var(--mb-display);
+  font-size: 2.15em;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.16em;
+}
+.mb-back-tagline {
+  margin: 0.9em 0 0;
+  font-family: var(--mb-display);
+  font-size: 0.68em;
+  letter-spacing: 0.38em;
+  text-transform: uppercase;
+  color: rgba(241, 230, 216, 0.6);
+}
+.mb-ornament {
+  width: 9em;
+  margin: 2.2em 0;
+  color: #c9a27a;
+}
+.mb-back-message {
+  margin: 0;
+  font-family: var(--mb-serif);
+  font-size: 1.45em;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.2;
+  color: #f1e6d8;
+}
+.mb-back-contact {
+  display: grid;
+  gap: 0.45em;
+  margin-top: 2em;
+  font-family: var(--mb-serif);
+  font-size: 0.85em;
+  font-variant-numeric: lining-nums;
+  color: rgba(241, 230, 216, 0.72);
+}
