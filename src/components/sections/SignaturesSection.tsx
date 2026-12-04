@@ -41,6 +41,7 @@ function setupHandoff(section: HTMLElement) {
   const flyer = section.querySelector<HTMLElement>("[data-sig-flyer]");
   const hero = document.getElementById("home");
   if (!landing || !flyer || !hero) return;
+  const flyerImg = flyer.querySelector("img");
 
   const heroTrigger = () => ScrollTrigger.getAll().find((t) => t.pin === hero);
   const heroRice = () =>
@@ -76,20 +77,50 @@ function setupHandoff(section: HTMLElement) {
       return;
     }
 
-    // Where the hero plate rests once its sequence ends (the hero pins at the top).
+    // Reads first (no layout thrash), writes after.
+    // Start: where the hero plate rests once its sequence ends (the hero pins at the top).
     const heroTop = hero.getBoundingClientRect().top;
-    const riceBox = (rice.firstElementChild as HTMLElement | null) ?? rice;
-    const fromBox = riceBox.getBoundingClientRect();
+    // The plate's resting box is its untransformed stage; reading the plate itself
+    // would catch the hero's smoothed sequence mid-motion on a fast scroll.
+    const restBox = rice.parentElement ?? rice;
+    const fromBox = restBox.getBoundingClientRect();
     const from = containedRect(new DOMRect(fromBox.left, fromBox.top - heroTop, fromBox.width, fromBox.height));
-    const to = containedRect(landing.getBoundingClientRect());
+
+    // End: the slot as it will sit when the flight ends (centred on screen). Aiming at
+    // the live slot instead would chase it up from below the fold and dip past the
+    // resting line; the live position is only blended in over the last stretch so
+    // the hand-off is exact even if the browser bar changed the viewport height.
+    const landingBox = landing.getBoundingClientRect();
+    const live = containedRect(landingBox);
+    const settle = window.innerHeight / 2 - (landingBox.top + landingBox.height / 2);
+    const blend = easeInOut(Math.min(1, Math.max(0, (progress - 0.85) / 0.15)));
+    const to = {
+      left: live.left,
+      top: live.top + settle * (1 - blend),
+      width: live.width,
+      height: live.height,
+    };
 
     const tx = easeInOut(progress);
     const ty = easeInOutSine(progress);
-    flyer.style.left = `${lerp(from.left, to.left, tx)}px`;
-    flyer.style.top = `${lerp(from.top, to.top, ty)}px`;
-    flyer.style.width = `${lerp(from.width, to.width, tx)}px`;
-    flyer.style.height = `${lerp(from.height, to.height, tx)}px`;
-    flyer.style.transform = `rotate(${-14 * Math.sin(Math.PI * progress)}deg)`;
+    const width = lerp(from.width, to.width, tx);
+    const centerX = lerp(from.left + from.width / 2, to.left + to.width / 2, tx);
+    const centerY = lerp(from.top + from.height / 2, to.top + to.height / 2, ty);
+
+    // The flyer is laid out at the landing size once; motion is transform-only.
+    const boxW = `${to.width}px`;
+    const boxH = `${to.height}px`;
+    if (flyer.style.width !== boxW) flyer.style.width = boxW;
+    if (flyer.style.height !== boxH) flyer.style.height = boxH;
+    flyer.style.transform = `translate3d(${centerX - to.width / 2}px, ${centerY - to.height / 2}px, 0) scale(${
+      width / to.width
+    }) rotate(${-14 * Math.sin(Math.PI * progress)}deg)`;
+
+    // Show the very image file the hero already loaded, so the plate is never blank.
+    const heroImg = rice.querySelector("img");
+    const src = heroImg?.currentSrc || heroImg?.src;
+    if (src && flyerImg && flyerImg.getAttribute("src") !== src) flyerImg.src = src;
+
     flyer.style.visibility = "visible";
     landing.style.visibility = "hidden";
     setHeroRiceVisible(rice, false);
@@ -173,15 +204,14 @@ export function SignaturesSection() {
         <div
           data-sig-flyer
           aria-hidden="true"
-          className="pointer-events-none invisible fixed left-0 top-0 z-40"
+          className="pointer-events-none invisible fixed left-0 top-0 z-40 origin-center will-change-transform"
         >
-          <Image
-            src={handoffDish.plateImage}
+          {/* src is copied from the hero's already-loaded plate image at take-off. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
             alt=""
-            fill
-            loading="eager"
-            sizes="(min-width: 1280px) 920px, 820px"
-            className="object-contain drop-shadow-[0_24px_30px_rgba(0,0,0,0.85)]"
+            decoding="async"
+            className="h-full w-full object-contain drop-shadow-[0_24px_30px_rgba(0,0,0,0.85)]"
           />
         </div>
       )}

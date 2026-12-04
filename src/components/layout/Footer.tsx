@@ -5,7 +5,7 @@ import gsap from "gsap";
 import { SplitText } from "gsap/SplitText";
 import { restaurantConfig } from "@/data/restaurant";
 import { SocialIcon } from "@/components/ui/SocialIcons";
-import { PLAY_ONCE, useScrollReveal } from "@/components/animations/useScrollReveal";
+import { REPLAY, useScrollReveal } from "@/components/animations/useScrollReveal";
 
 /**
  * Footer: closing navigation and contact columns above an oversized
@@ -27,7 +27,7 @@ export function Footer() {
           duration: 1.3,
           stagger: 0.04,
           ease: "expo.out",
-          scrollTrigger: { trigger: mark, start: "top 98%", toggleActions: PLAY_ONCE },
+          scrollTrigger: { trigger: mark, start: "top 98%", toggleActions: REPLAY },
         }),
     });
     return () => split.revert();

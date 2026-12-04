@@ -14,11 +14,11 @@ export const EASE_IN_OUT = "expo.inOut";
 const MOTION_OK = "(prefers-reduced-motion: no-preference)";
 
 /**
- * Plays forward on first entry and never reverses. Used instead of `once: true`
- * because self-killing triggers can corrupt ScrollTrigger's refresh pass when
- * the page loads already scrolled (restored scroll position).
+ * Reveals play every time an element enters, scrolling down or back up, and
+ * rewind once it has left, ready to play again. (Never `once: true`: self-killing
+ * triggers corrupt ScrollTrigger's refresh pass when the page loads already scrolled.)
  */
-export const PLAY_ONCE = "play none none none";
+export const REPLAY = "play reverse play reverse";
 
 type SectionSetup = (section: HTMLElement) => void | (() => void);
 
@@ -50,31 +50,21 @@ export function useScrollReveal(
           gsap.utils.toArray<T>(selector, section);
 
         q("[data-anim='lines']").forEach((el) => {
-          // autoSplit re-runs onSplit after font loads / resizes. Once a line
-          // reveal has played, later re-splits leave the text static.
-          let revealed = false;
+          // autoSplit re-runs onSplit after font loads / resizes; the returned
+          // animation is rebuilt with it, so replays keep working.
           SplitText.create(el, {
             type: "lines",
             mask: "lines",
             linesClass: "split-line",
             autoSplit: true,
-            onSplit: (self) => {
-              if (revealed) return;
-              return gsap.from(self.lines, {
+            onSplit: (self) =>
+              gsap.from(self.lines, {
                 yPercent: 110,
                 duration: 1.2,
                 stagger: 0.1,
                 ease: EASE_OUT,
-                scrollTrigger: {
-                  trigger: el,
-                  start: "top 88%",
-                  toggleActions: PLAY_ONCE,
-                  onEnter: () => {
-                    revealed = true;
-                  },
-                },
-              });
-            },
+                scrollTrigger: { trigger: el, start: "top 88%", toggleActions: REPLAY },
+              }),
           });
         });
 
@@ -112,7 +102,7 @@ export function useScrollReveal(
             duration: 1.1,
             delay: Math.min(siblings.indexOf(el), 6) * 0.08,
             ease: EASE_OUT,
-            scrollTrigger: { trigger: el, start: "top 90%", toggleActions: PLAY_ONCE },
+            scrollTrigger: { trigger: el, start: "top 90%", toggleActions: REPLAY },
           });
         });
 
@@ -126,7 +116,7 @@ export function useScrollReveal(
                 : "inset(100% 0% 0% 0%)";
           const inner = el.querySelector<HTMLElement>("[data-anim-inner]");
           const tl = gsap.timeline({
-            scrollTrigger: { trigger: el, start: "top 86%", toggleActions: PLAY_ONCE },
+            scrollTrigger: { trigger: el, start: "top 86%", toggleActions: REPLAY },
           });
           tl.fromTo(
             el,
@@ -144,7 +134,7 @@ export function useScrollReveal(
             transformOrigin: "left center",
             duration: 1.4,
             ease: EASE_IN_OUT,
-            scrollTrigger: { trigger: el, start: "top 92%", toggleActions: PLAY_ONCE },
+            scrollTrigger: { trigger: el, start: "top 92%", toggleActions: REPLAY },
           });
         });
 

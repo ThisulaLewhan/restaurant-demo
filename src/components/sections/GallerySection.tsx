@@ -8,7 +8,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { restaurantConfig, type GalleryItem } from "@/data/restaurant";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { PLAY_ONCE, useScrollReveal } from "@/components/animations/useScrollReveal";
+import { REPLAY, useScrollReveal } from "@/components/animations/useScrollReveal";
 
 const CATEGORIES = ["All", "Atmosphere", "Cuisine", "Gatherings"] as const;
 type CategoryFilter = (typeof CATEGORIES)[number];
@@ -121,7 +121,7 @@ export function GallerySection() {
       duration: 1.2,
       stagger: 0.07,
       ease: "expo.out",
-      scrollTrigger: { trigger: "[data-gallery-wall]", start: "top 85%", toggleActions: PLAY_ONCE },
+      scrollTrigger: { trigger: "[data-gallery-wall]", start: "top 85%", toggleActions: REPLAY },
     });
 
     return () => mm.revert();

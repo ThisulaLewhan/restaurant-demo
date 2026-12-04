@@ -96,6 +96,8 @@ export default function MenuBook({ controllerRef, onChange }: MenuBookProps) {
     const modeFor = (): Mode => (slot.clientWidth < MOBILE_BREAKPOINT ? "mobile" : "desktop");
 
     let entered = false;
+    /** True while the reader has scrolled back up above the book (it sits below the view). */
+    let belowView = false;
     let currentIndex = 0;
     let focus: Focus = "right";
 
@@ -138,6 +140,7 @@ export default function MenuBook({ controllerRef, onChange }: MenuBookProps) {
       let programmatic = false;
       let pointerSide: Direction = "next";
       let settleTimer = 0;
+      let pendingClose = false;
 
       const report = () => {
         const index = flip.getCurrentPageIndex();
@@ -435,6 +438,11 @@ export default function MenuBook({ controllerRef, onChange }: MenuBookProps) {
             currentIndex = flip.getCurrentPageIndex();
             layout(currentIndex, true);
             report();
+            // A close requested mid-turn runs once the turn has settled.
+            if (pendingClose) {
+              pendingClose = false;
+              if (belowView) close();
+            }
           }, 60);
         }
       });
@@ -453,8 +461,28 @@ export default function MenuBook({ controllerRef, onChange }: MenuBookProps) {
       layout(startPage, false);
       report();
 
+      /** Shut the book onto its front cover, as when the reader scrolls back up past it. */
+      const close = () => {
+        if (state !== "read") {
+          pendingClose = true;
+          return;
+        }
+        pendingClose = false;
+        const index = flip.getCurrentPageIndex();
+        if (index === 0) return;
+        // Deep inside: jump to the first spread (mostly off-screen by now), then close.
+        if (index > 1) {
+          flip.turnToPage(1);
+          currentIndex = 1;
+          layout(1, false);
+        }
+        focus = "left";
+        turn("prev");
+      };
+
       return {
         turn,
+        close,
         teardown: () => {
           window.clearTimeout(settleTimer);
           controllerRef.current = null;
@@ -488,22 +516,35 @@ export default function MenuBook({ controllerRef, onChange }: MenuBookProps) {
       mm = gsap.matchMedia();
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         gsap.set(book, { autoAlpha: 0, y: 40, scale: 0.97 });
-        // Opens as soon as a third of the book is on screen. An observer reads the
-        // live layout, so the trigger can't drift as content above it loads.
+        // Opens as soon as a third of the book is on screen, and closes again when the
+        // reader scrolls back up past it, so it reopens on the way down. An observer
+        // reads the live layout, so the trigger can't drift as content above it loads.
+        let introStarted = false;
         const observer = new IntersectionObserver(
           (entries) => {
-            if (!entries.some((entry) => entry.isIntersecting)) return;
-            observer.disconnect();
-            gsap
-              .timeline()
-              .to(book, { autoAlpha: 1, y: 0, scale: 1, duration: 0.8, ease: EASE_OUT })
-              .add(() => {
-                entered = true;
-                // Only the cover opens by itself; the visitor turns every other page.
-                if (currentIndex === 0) engine?.turn("next");
-              }, "-=0.25");
+            const entry = entries[entries.length - 1];
+            const inView = entry.isIntersecting && entry.intersectionRatio >= 0.35;
+            belowView = !inView && entry.boundingClientRect.top > 0;
+
+            if (inView) {
+              if (!introStarted) {
+                introStarted = true;
+                gsap
+                  .timeline()
+                  .to(book, { autoAlpha: 1, y: 0, scale: 1, duration: 0.8, ease: EASE_OUT })
+                  .add(() => {
+                    entered = true;
+                    // Only the cover opens by itself; the visitor turns every other page.
+                    if (currentIndex === 0 && !belowView) engine?.turn("next");
+                  }, "-=0.25");
+              } else if (entered && currentIndex === 0) {
+                engine?.turn("next");
+              }
+            } else if (belowView && entered) {
+              engine?.close();
+            }
           },
-          { threshold: 0.35 }
+          { threshold: [0, 0.35] }
         );
         observer.observe(slot);
         return () => observer.disconnect();

@@ -5,7 +5,7 @@ import { useRef } from "react";
 import gsap from "gsap";
 import { restaurantConfig } from "@/data/restaurant";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { PLAY_ONCE, useScrollReveal } from "@/components/animations/useScrollReveal";
+import { REPLAY, useScrollReveal } from "@/components/animations/useScrollReveal";
 
 /**
  * Dining Experience: full-height panels that stack over one another. As the
@@ -41,7 +41,7 @@ export function ExperienceSection() {
         duration: 1.1,
         stagger: 0.08,
         ease: "expo.out",
-        scrollTrigger: { trigger: panel, start: "top 55%", toggleActions: PLAY_ONCE },
+        scrollTrigger: { trigger: panel, start: "top 55%", toggleActions: REPLAY },
       });
 
       const next = panels[i + 1];
