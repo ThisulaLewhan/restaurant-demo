@@ -1,8 +1,6 @@
 import { GsapProvider } from "@/components/animations/GsapProvider";
 import { Navbar } from "@/components/navigation/Navbar";
 import { HeroSection } from "@/components/sections/HeroSection";
-import { StorySection } from "@/components/sections/StorySection";
-import { MarqueeBand } from "@/components/sections/MarqueeBand";
 import { SignaturesSection } from "@/components/sections/SignaturesSection";
 import { MenuShowcaseSection } from "@/components/sections/MenuShowcaseSection";
 import { ExperienceSection } from "@/components/sections/ExperienceSection";
@@ -18,8 +16,6 @@ export default function Home() {
       <Navbar />
       <main id="main-content" className="overflow-x-clip">
         <HeroSection />
-        <StorySection />
-        <MarqueeBand />
         <SignaturesSection />
         <MenuShowcaseSection />
         <ExperienceSection />

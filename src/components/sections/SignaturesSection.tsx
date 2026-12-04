@@ -3,17 +3,126 @@
 import Image from "next/image";
 import { useRef } from "react";
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { restaurantConfig } from "@/data/restaurant";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { useScrollReveal } from "@/components/animations/useScrollReveal";
 
+/** The hero's last plate travels down into this row instead of spinning in. */
+const HANDOFF_ID = "rice";
+/** Intrinsic aspect of the plate cut-outs (1672 x 940). */
+const PLATE_RATIO = 1672 / 940;
+
+/** Box of an `object-contain` image of PLATE_RATIO drawn inside `box`. */
+function containedRect(box: DOMRect) {
+  if (box.width / box.height > PLATE_RATIO) {
+    const width = box.height * PLATE_RATIO;
+    return { left: box.left + (box.width - width) / 2, top: box.top, width, height: box.height };
+  }
+  const height = box.width / PLATE_RATIO;
+  return { left: box.left, top: box.top + (box.height - height) / 2, width: box.width, height };
+}
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+const easeInOutSine = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
+
+/**
+ * Carries the hero's fried rice plate into the first signature row.
+ *
+ * Starts the moment the hero's pinned plate sequence ends and finishes when
+ * the landing slot reaches the middle of the screen. In between, a fixed copy
+ * of the plate eases from the hero plate's exact position to the slot's live
+ * position, so it moves with the reader and settles precisely in place, where
+ * the real slot plate takes over. Scrubbed, so scrolling back reverses it.
+ */
+function setupHandoff(section: HTMLElement) {
+  const landing = section.querySelector<HTMLElement>("[data-sig-landing]");
+  const flyer = section.querySelector<HTMLElement>("[data-sig-flyer]");
+  const hero = document.getElementById("home");
+  if (!landing || !flyer || !hero) return;
+
+  const heroTrigger = () => ScrollTrigger.getAll().find((t) => t.pin === hero);
+  const heroRice = () =>
+    hero.querySelector<HTMLElement>(
+      `[data-stage="${window.innerWidth >= 1024 ? "desktop" : "mobile"}"] [data-plate="rice"]`
+    );
+
+  let shownHeroRice: HTMLElement | null = null;
+  const setHeroRiceVisible = (rice: HTMLElement | null, visible: boolean) => {
+    if (shownHeroRice && shownHeroRice !== rice) shownHeroRice.style.visibility = "";
+    shownHeroRice = rice;
+    if (rice) rice.style.visibility = visible ? "" : "hidden";
+  };
+
+  const render = (progress: number) => {
+    const rice = heroRice();
+    // No pinned hero sequence (reduced motion): the plate simply sits in its row.
+    if (!rice || !heroTrigger()) {
+      flyer.style.visibility = "hidden";
+      landing.style.visibility = "";
+      return;
+    }
+    if (progress <= 0) {
+      flyer.style.visibility = "hidden";
+      landing.style.visibility = "hidden";
+      setHeroRiceVisible(rice, true);
+      return;
+    }
+    if (progress >= 1) {
+      flyer.style.visibility = "hidden";
+      landing.style.visibility = "";
+      setHeroRiceVisible(rice, false);
+      return;
+    }
+
+    // Where the hero plate rests once its sequence ends (the hero pins at the top).
+    const heroTop = hero.getBoundingClientRect().top;
+    const riceBox = (rice.firstElementChild as HTMLElement | null) ?? rice;
+    const fromBox = riceBox.getBoundingClientRect();
+    const from = containedRect(new DOMRect(fromBox.left, fromBox.top - heroTop, fromBox.width, fromBox.height));
+    const to = containedRect(landing.getBoundingClientRect());
+
+    const tx = easeInOut(progress);
+    const ty = easeInOutSine(progress);
+    flyer.style.left = `${lerp(from.left, to.left, tx)}px`;
+    flyer.style.top = `${lerp(from.top, to.top, ty)}px`;
+    flyer.style.width = `${lerp(from.width, to.width, tx)}px`;
+    flyer.style.height = `${lerp(from.height, to.height, tx)}px`;
+    flyer.style.transform = `rotate(${-14 * Math.sin(Math.PI * progress)}deg)`;
+    flyer.style.visibility = "visible";
+    landing.style.visibility = "hidden";
+    setHeroRiceVisible(rice, false);
+  };
+
+  const trigger = ScrollTrigger.create({
+    trigger: landing,
+    start: () => heroTrigger()?.end ?? 0,
+    end: "center center",
+    onUpdate: (self) => render(self.progress),
+    onRefresh: (self) => render(self.progress),
+    onLeave: () => render(1),
+    onLeaveBack: () => render(0),
+  });
+  render(trigger.progress);
+
+  return () => {
+    trigger.kill();
+    setHeroRiceVisible(null, true);
+    flyer.style.visibility = "hidden";
+    landing.style.visibility = "";
+  };
+}
+
 /**
  * Signature Plates: the three hero dishes revisited in detail. Each plate
  * spins into place over its exploded ingredient study, which drifts behind it.
+ * The first plate is the hero's own fried rice, carried down the page by scroll.
  */
 export function SignaturesSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const { signatures } = restaurantConfig;
+  const handoffDish = signatures.items.find((dish) => dish.id === HANDOFF_ID);
 
   useScrollReveal(sectionRef, (section) => {
     gsap.utils.toArray<HTMLElement>("[data-sig-row]", section).forEach((row, i) => {
@@ -21,7 +130,7 @@ export function SignaturesSection() {
       const glow = row.querySelector("[data-sig-glow]");
       const dir = i % 2 === 0 ? 1 : -1;
 
-      gsap.fromTo(
+      if (!plate?.hasAttribute("data-sig-landing")) gsap.fromTo(
         plate,
         { rotation: -70 * dir, scale: 0.72, xPercent: 18 * dir },
         {
@@ -49,6 +158,8 @@ export function SignaturesSection() {
         }
       );
     });
+
+    return setupHandoff(section);
   });
 
   return (
@@ -57,6 +168,24 @@ export function SignaturesSection() {
       ref={sectionRef}
       className="relative overflow-hidden bg-[#0c0b0b] py-28 sm:py-36 lg:py-44"
     >
+      {/* The hero's plate in flight; shown only while it travels into its row. */}
+      {handoffDish && (
+        <div
+          data-sig-flyer
+          aria-hidden="true"
+          className="pointer-events-none invisible fixed left-0 top-0 z-40"
+        >
+          <Image
+            src={handoffDish.plateImage}
+            alt=""
+            fill
+            loading="eager"
+            sizes="(min-width: 1280px) 920px, 820px"
+            className="object-contain drop-shadow-[0_24px_30px_rgba(0,0,0,0.85)]"
+          />
+        </div>
+      )}
+
       <div className="container-x relative">
         <SectionHeading
           title={
@@ -101,6 +230,7 @@ export function SignaturesSection() {
                   </div>
                   <div
                     data-sig-plate
+                    data-sig-landing={dish.id === HANDOFF_ID ? "" : undefined}
                     className="absolute inset-x-[2%] top-1/2 aspect-video -translate-y-1/2 will-change-transform"
                   >
                     <div

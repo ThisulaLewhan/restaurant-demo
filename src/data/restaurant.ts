@@ -59,17 +59,6 @@ export interface RestaurantConfig {
       subtitle: string;
     }[];
   };
-  story: {
-    headline: string;
-    paragraphs: string[];
-    primaryImage: string;
-    primaryImageAlt: string;
-    secondaryImage: string;
-    secondaryImageAlt: string;
-    tertiaryImage: string;
-    tertiaryImageAlt: string;
-  };
-  marquee: string[];
   signatures: {
     headline: string;
     items: SignatureDish[];
@@ -145,7 +134,7 @@ export const restaurantConfig: RestaurantConfig = {
   navigation: {
     links: [
       { label: "Home", href: "#home" },
-      { label: "Our Story", href: "#story" },
+      { label: "Signatures", href: "#signatures" },
       { label: "Menu", href: "#menu" },
       { label: "Experience", href: "#experience" },
       { label: "Gallery", href: "#gallery" },
@@ -166,7 +155,7 @@ export const restaurantConfig: RestaurantConfig = {
     },
     secondaryCta: {
       label: "Discover Our Space",
-      href: "#story",
+      href: "#experience",
     },
     heroImage: "/images/dish-seafood.jpg",
     heroImageAlt:
@@ -186,43 +175,19 @@ export const restaurantConfig: RestaurantConfig = {
       },
     ],
   },
-  story: {
-    headline: "More Than a Place to Dine.",
-    paragraphs: [
-      "Designed around the warmth of shared tables and unhurried evenings, The Terrace brings together an inviting open-air setting and a calm, atmospheric dining room.",
-      "From the glow of the stone counter to quiet corners beneath the terrace lights, every detail is shaped to let conversation, hospitality, and freshly prepared food take center stage.",
-    ],
-    primaryImage: "/images/terrace-evening.jpg",
-    primaryImageAlt:
-      "Candlelit open-air restaurant terrace at twilight with warm string lights and dark wood tables",
-    secondaryImage: "/images/interior-counter.jpg",
-    secondaryImageAlt:
-      "Modern dark-toned restaurant interior featuring a monolithic stone bar counter and warm pendant lighting",
-    tertiaryImage: "/images/table-setting.jpg",
-    tertiaryImageAlt:
-      "Intimate restaurant table setting with dark ceramic plates, glassware, and warm candlelight",
-  },
-  marquee: [
-    "Open-Air Terrace",
-    "Kottu & Wok Classics",
-    "Handmade Pasta",
-    "Open-Fire Grill",
-    "Candlelit Evenings",
-    "Shared Tables",
-  ],
   signatures: {
     headline: "Signature Plates",
     items: [
       {
-        id: "kottu",
+        id: "rice",
         index: "01",
-        name: "Chicken Kottu",
+        name: "Wok-Seared Fried Rice",
         description:
-          "Ribbons of chopped roti worked on the griddle with spiced chicken, crisp cabbage, carrot, scallion, and a bite of green chilli.",
-        ingredients: ["Chopped roti", "Spiced chicken", "Cabbage", "Carrot", "Green chilli"],
-        plateImage: "/images/kottu.png",
-        plateAlt: "Spiced chicken kottu roti on a matte black ceramic plate",
-        ingredientsImage: "/images/Kottu-Ingredient.png",
+          "Fragrant rice charred at the edges, folded with golden chicken, scrambled egg, red onion, carrot, and spring onion.",
+        ingredients: ["Fried rice", "Golden chicken", "Scrambled egg", "Red onion", "Spring onion"],
+        plateImage: "/images/rice.png",
+        plateAlt: "Wok-seared chicken fried rice on a matte black ceramic plate",
+        ingredientsImage: "/images/FriedRice-Ingredients.png",
       },
       {
         id: "noodles",
@@ -236,15 +201,15 @@ export const restaurantConfig: RestaurantConfig = {
         ingredientsImage: "/images/Noodle-Ingredients.png",
       },
       {
-        id: "rice",
+        id: "kottu",
         index: "03",
-        name: "Wok-Seared Fried Rice",
+        name: "Chicken Kottu",
         description:
-          "Fragrant rice charred at the edges, folded with golden chicken, scrambled egg, red onion, carrot, and spring onion.",
-        ingredients: ["Fried rice", "Golden chicken", "Scrambled egg", "Red onion", "Spring onion"],
-        plateImage: "/images/rice.png",
-        plateAlt: "Wok-seared chicken fried rice on a matte black ceramic plate",
-        ingredientsImage: "/images/FriedRice-Ingredients.png",
+          "Ribbons of chopped roti worked on the griddle with spiced chicken, crisp cabbage, carrot, scallion, and a bite of green chilli.",
+        ingredients: ["Chopped roti", "Spiced chicken", "Cabbage", "Carrot", "Green chilli"],
+        plateImage: "/images/kottu.png",
+        plateAlt: "Spiced chicken kottu roti on a matte black ceramic plate",
+        ingredientsImage: "/images/Kottu-Ingredient.png",
       },
     ],
   },
