@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import { useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -32,13 +32,36 @@ const HERO_PLATES = [
 ] as const;
 
 /**
+ * One `sizes` for both plate stages, so the desktop and mobile copies of a plate
+ * resolve to the same file and it is downloaded once whichever stage is shown.
+ */
+const PLATE_SIZES = "(min-width: 1280px) 920px, (min-width: 1024px) 820px, (min-width: 640px) 590px, 490px";
+
+/** Art-directed background: the browser downloads only the file for its viewport. */
+function HeroBackground() {
+  const common = { alt: "", sizes: "100vw", fetchPriority: "high" as const };
+  const {
+    props: { srcSet: desktop },
+  } = getImageProps({ ...common, src: "/images/desktop-bg.png", width: 1828, height: 860 });
+  const {
+    props: { srcSet: mobile, ...rest },
+  } = getImageProps({ ...common, src: "/images/mobile-bg.png", width: 1086, height: 1448 });
+  return (
+    <picture>
+      <source media="(min-width: 1024px)" srcSet={desktop} />
+      <source srcSet={mobile} />
+      <img {...rest} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
+    </picture>
+  );
+}
+
+/**
  * Hero section featuring oversized right-bleeding transparent dish plates
  * in a pinned GSAP ScrollTrigger circular rotation (entering from the top,
  * settling into focus, and rotating out toward the bottom-right).
  */
 export function HeroSection() {
   const sectionRef = useRef<HTMLElement>(null);
-  const [activeStage, setActiveStage] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useGSAP(
@@ -146,11 +169,10 @@ export function HeroSection() {
             anticipatePin: 1,
             scrub: 0.9,
             invalidateOnRefresh: true,
-            onUpdate: (self) => {
-              const p = self.progress;
-              const nextStage = p < 0.32 ? 0 : p < 0.72 ? 1 : 2;
-              setActiveStage((prev) => (prev === nextStage ? prev : nextStage));
-            },
+            // Refreshed before every other trigger: the Signatures hand-off starts
+            // where this pin ends, so it must read the up-to-date end (also after
+            // a resize swaps the desktop and mobile sequences).
+            refreshPriority: 1,
           },
         });
 
@@ -296,22 +318,7 @@ export function HeroSection() {
     >
       {/* Hero Background Images (Stationary During Scroll) */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
-        <Image
-          src="/images/desktop-bg.png"
-          alt=""
-          fill
-          priority
-          sizes="100vw"
-          className="hidden object-cover object-center lg:block"
-        />
-        <Image
-          src="/images/mobile-bg.png"
-          alt=""
-          fill
-          priority
-          sizes="100vw"
-          className="block object-cover object-center lg:hidden"
-        />
+        <HeroBackground />
         <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#101010] to-transparent" />
       </div>
 
@@ -332,7 +339,8 @@ export function HeroSection() {
             />
 
             {HERO_PLATES.map((plate, index) => {
-              const isReducedVisible = reducedMotion && activeStage === index;
+              // With reduced motion there is no sequence: only the first plate shows.
+              const isReducedVisible = reducedMotion && index === 0;
               return (
                 <div
                   key={plate.id}
@@ -355,8 +363,9 @@ export function HeroSection() {
                       src={plate.src}
                       alt={plate.alt}
                       fill
-                      priority
-                      sizes="(min-width: 1280px) 920px, 820px"
+                      loading="eager"
+                      fetchPriority={index === 0 ? "high" : "auto"}
+                      sizes={PLATE_SIZES}
                       className="object-contain object-center drop-shadow-[0_14px_14px_rgba(0,0,0,0.95)]"
                     />
                   </div>
@@ -382,7 +391,8 @@ export function HeroSection() {
               />
 
               {HERO_PLATES.map((plate, index) => {
-                const isReducedVisible = reducedMotion && activeStage === index;
+                // With reduced motion there is no sequence: only the first plate shows.
+                const isReducedVisible = reducedMotion && index === 0;
                 return (
                   <div
                     key={plate.id}
@@ -405,8 +415,9 @@ export function HeroSection() {
                         src={plate.src}
                         alt={plate.alt}
                         fill
-                        priority
-                        sizes="(max-width: 640px) 490px, 590px"
+                        loading="eager"
+                        fetchPriority={index === 0 ? "high" : "auto"}
+                        sizes={PLATE_SIZES}
                         className="object-contain object-center drop-shadow-[0_20px_22px_rgba(0,0,0,0.9)]"
                       />
                     </div>

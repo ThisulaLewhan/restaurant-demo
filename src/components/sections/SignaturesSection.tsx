@@ -55,6 +55,7 @@ function setupHandoff(section: HTMLElement) {
   const hero = document.getElementById("home");
   if (!landing || !flyer || !hero) return;
   const flyerImg = flyer.querySelector("img");
+  const landingImg = landing.querySelector("img");
 
   const heroTrigger = () => ScrollTrigger.getAll().find((t) => t.pin === hero);
   const heroRice = () =>
@@ -69,21 +70,51 @@ function setupHandoff(section: HTMLElement) {
     if (rice) rice.style.visibility = visible ? "" : "hidden";
   };
 
+  const isReady = (img: HTMLImageElement | null | undefined) => !!img && img.complete && img.naturalWidth > 0;
+
+  // The flyer shows the very image file the hero already loaded. It is copied
+  // over and decoded ahead of take-off, not at take-off, so the plate never
+  // blinks out while a fresh image decodes.
+  const syncFlyerImage = (rice: HTMLElement | null) => {
+    const heroImg = rice?.querySelector("img");
+    const src = heroImg?.currentSrc || heroImg?.src;
+    if (!flyerImg || !src || flyerImg.getAttribute("src") === src) return;
+    flyerImg.src = src;
+    flyerImg.decode?.().then(() => render(lastProgress), () => {});
+  };
+
+  let lastProgress = 0;
+  let parked = false;
   const render = (progress: number) => {
+    lastProgress = progress;
+    parked = false;
     const rice = heroRice();
     // No pinned hero sequence (reduced motion): the plate simply sits in its row.
     if (!rice || !heroTrigger()) {
       flyer.style.visibility = "hidden";
       landing.style.visibility = "";
+      setHeroRiceVisible(rice, true);
       return;
     }
+    syncFlyerImage(rice);
+    const flyerReady = isReady(flyerImg);
     if (progress <= 0) {
       flyer.style.visibility = "hidden";
       landing.style.visibility = "hidden";
       setHeroRiceVisible(rice, true);
       return;
     }
-    if (progress >= 1) {
+    // Not decoded yet (only possible on a very slow connection): leave the hero
+    // plate where it is rather than fly an empty frame.
+    if (!flyerReady && progress < 1) {
+      flyer.style.visibility = "hidden";
+      landing.style.visibility = "hidden";
+      setHeroRiceVisible(rice, true);
+      return;
+    }
+    // Landed: the row's own plate takes over once its image is ready; until then
+    // the flyer stays parked on the slot so there is no empty frame.
+    if (progress >= 1 && (isReady(landingImg) || !flyerReady)) {
       flyer.style.visibility = "hidden";
       landing.style.visibility = "";
       setHeroRiceVisible(rice, false);
@@ -114,6 +145,8 @@ function setupHandoff(section: HTMLElement) {
       height: live.height,
     };
 
+    parked = progress >= 1;
+    progress = Math.min(1, progress);
     const tx = easeInOut(progress);
     const ty = easeInOutSine(progress);
     const width = lerp(from.width, to.width, tx);
@@ -128,11 +161,6 @@ function setupHandoff(section: HTMLElement) {
     flyer.style.transform = `translate3d(${centerX - to.width / 2}px, ${centerY - to.height / 2}px, 0) scale(${
       width / to.width
     }) rotate(${-14 * Math.sin(Math.PI * progress)}deg)`;
-
-    // Show the very image file the hero already loaded, so the plate is never blank.
-    const heroImg = rice.querySelector("img");
-    const src = heroImg?.currentSrc || heroImg?.src;
-    if (src && flyerImg && flyerImg.getAttribute("src") !== src) flyerImg.src = src;
 
     flyer.style.visibility = "visible";
     landing.style.visibility = "hidden";
@@ -150,8 +178,21 @@ function setupHandoff(section: HTMLElement) {
   });
   render(trigger.progress);
 
+  // Images finishing late re-run the current frame (swap the parked flyer for the
+  // landed plate, or start a flight that was waiting on the decode).
+  const rerender = () => render(lastProgress);
+  // Past the trigger's end it no longer updates, so a parked flyer follows the slot here.
+  const followSlot = () => parked && render(1);
+  window.addEventListener("scroll", followSlot, { passive: true });
+  const heroImgs = Array.from(hero.querySelectorAll<HTMLImageElement>('[data-plate="rice"] img'));
+  heroImgs.forEach((img) => img.addEventListener("load", rerender));
+  landingImg?.addEventListener("load", rerender);
+
   return () => {
     trigger.kill();
+    heroImgs.forEach((img) => img.removeEventListener("load", rerender));
+    landingImg?.removeEventListener("load", rerender);
+    window.removeEventListener("scroll", followSlot);
     setHeroRiceVisible(null, true);
     flyer.style.visibility = "hidden";
     landing.style.visibility = "";
@@ -287,6 +328,8 @@ export function SignaturesSection() {
                       alt={dish.plateAlt}
                       fill
                       sizes="(max-width: 1024px) 96vw, 56vw"
+                      // The hand-off plate must be ready when the flight lands on it.
+                      loading={dish.id === HANDOFF_ID ? "eager" : "lazy"}
                       className="object-contain drop-shadow-[0_24px_30px_rgba(0,0,0,0.85)]"
                     />
                   </div>
