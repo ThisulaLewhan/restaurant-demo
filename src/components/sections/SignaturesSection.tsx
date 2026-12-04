@@ -81,7 +81,7 @@ function setupHandoff(section: HTMLElement) {
     // Start: where the hero plate rests once its sequence ends (the hero pins at the top).
     const heroTop = hero.getBoundingClientRect().top;
     // The plate's resting box is its untransformed stage; reading the plate itself
-    // would catch the hero's smoothed sequence mid-motion on a fast scroll.
+    // would catch the hero's smoothed (scrub) sequence mid-motion on a fast scroll.
     const restBox = rice.parentElement ?? rice;
     const fromBox = restBox.getBoundingClientRect();
     const from = containedRect(new DOMRect(fromBox.left, fromBox.top - heroTop, fromBox.width, fromBox.height));
@@ -191,7 +191,8 @@ export function SignaturesSection() {
     });
 
     return setupHandoff(section);
-  });
+    // Names, descriptions and index numbers replay each time a row scrolls back in.
+  }, { replay: true });
 
   return (
     <section
