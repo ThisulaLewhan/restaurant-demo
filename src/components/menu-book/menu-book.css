@@ -23,7 +23,7 @@
 
 /*
  * Reserved space: keeps layout stable while the book loads.
- * Mobile: one page is 86% of the width (5:7), the facing page runs off-screen.
+ * Mobile: one page is 92% of the width (5:7), the facing page runs off-screen.
  */
 .mb-slot {
   /* Font variables come from next/font classes on this element, so resolve them here. */
@@ -31,7 +31,7 @@
   --mb-serif: var(--font-playfair), Georgia, serif;
   --mb-sans: var(--font-dm-sans), system-ui, sans-serif;
   position: relative;
-  aspect-ratio: 1 / 1.204;
+  aspect-ratio: 1 / 1.288;
   /* A printed menu: nothing to select, drag or long-press. */
   -webkit-user-select: none;
   user-select: none;
@@ -62,7 +62,7 @@
 @container (max-width: 639.98px) {
   .mb-shift {
     right: auto;
-    width: 172%;
+    width: 184%;
   }
 }
 .mb-shift.is-instant,

@@ -47,7 +47,7 @@ type Focus = "left" | "right";
 /** Below this width one page fills the view and the facing page runs off-screen. */
 const MOBILE_BREAKPOINT = 640;
 /** Mobile page width as a share of the view (must match .mb-shift width / 2 in CSS). */
-const MOBILE_PAGE = 0.86;
+const MOBILE_PAGE = 0.92;
 /** Page turn length; matches --mb-turn in CSS so centering moves with the leaf. */
 const TURN_MS = 900;
 
