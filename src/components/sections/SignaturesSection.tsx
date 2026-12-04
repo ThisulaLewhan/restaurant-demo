@@ -7,6 +7,19 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { restaurantConfig } from "@/data/restaurant";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { useScrollReveal } from "@/components/animations/useScrollReveal";
+import { FloatingChillies, type ChilliPlacement } from "@/components/chillies/FloatingChillies";
+
+/** Dried chillies drifting round the kottu plate. */
+const KOTTU_CHILLIES: ChilliPlacement[] = [
+  { x: 12, y: 18, size: "clamp(80px,10vw,150px)", rotate: -14, depth: 0.6 },
+  { x: 88, y: 20, size: "clamp(90px,11vw,170px)", rotate: 8, asset: 2, depth: 1 },
+  { x: 80, y: 82, size: "clamp(100px,13vw,200px)", rotate: 38, depth: 1.4, front: true },
+];
+
+/** One chilli beside the section heading. */
+const HEADING_CHILLIES: ChilliPlacement[] = [
+  { x: 84, y: 2.5, size: "clamp(80px,9vw,140px)", rotate: -20, asset: 2, flip: true, depth: 0.9 },
+];
 
 /** The hero's last plate travels down into this row instead of spinning in. */
 const HANDOFF_ID = "rice";
@@ -218,6 +231,7 @@ export function SignaturesSection() {
       )}
 
       <div className="container-x relative">
+        <FloatingChillies items={HEADING_CHILLIES} className="hidden sm:block" />
         <SectionHeading
           title={
             <>
@@ -276,6 +290,7 @@ export function SignaturesSection() {
                       className="object-contain drop-shadow-[0_24px_30px_rgba(0,0,0,0.85)]"
                     />
                   </div>
+                  {dish.id === "kottu" && <FloatingChillies items={KOTTU_CHILLIES} />}
                 </div>
 
                 {/* Copy */}

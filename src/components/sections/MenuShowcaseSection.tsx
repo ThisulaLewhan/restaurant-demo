@@ -18,7 +18,7 @@ export function MenuShowcaseSection() {
 
   return (
     <section id="menu" ref={sectionRef} className="relative bg-[#101010] pt-28 sm:pt-36 lg:pt-44">
-      <div className="container-x">
+      <div className="container-x relative">
         <SectionHeading
           title={
             <>

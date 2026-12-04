@@ -2,38 +2,19 @@
 
 import Image from "next/image";
 import { useRef } from "react";
-import gsap from "gsap";
 import { restaurantConfig } from "@/data/restaurant";
 import { ActionPill } from "@/components/ui/ActionPill";
 import { useScrollReveal } from "@/components/animations/useScrollReveal";
 
 /**
- * Celebrations: a framed photograph that opens out to full bleed on scroll,
- * then an offset pair of candid frames beside the invitation copy.
+ * Celebrations: a large title that fades in once, then
+ * an offset pair of candid frames beside the invitation copy.
  */
 export function CelebrationsSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const { celebrations } = restaurantConfig;
 
-  useScrollReveal(sectionRef, (section) => {
-    const frame = section.querySelector<HTMLElement>("[data-celeb-frame]");
-    const img = section.querySelector<HTMLElement>("[data-celeb-img]");
-    if (!frame || !img) return;
-
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: frame,
-        start: "top 90%",
-        end: "top 5%",
-        scrub: true,
-      },
-    });
-    tl.fromTo(
-      frame,
-      { clipPath: "inset(10% 12% 10% 12% round 2rem)" },
-      { clipPath: "inset(0% 0% 0% 0% round 0rem)", ease: "none" }
-    ).fromTo(img, { scale: 1.25 }, { scale: 1, ease: "none" }, 0);
-  });
+  useScrollReveal(sectionRef, undefined, { replay: true });
 
   return (
     <section
@@ -41,32 +22,17 @@ export function CelebrationsSection() {
       ref={sectionRef}
       className="relative bg-[#101010] pt-24 pb-28 sm:pt-32 sm:pb-36 lg:pb-44"
     >
-      {/* Full-bleed opening frame */}
-      <div
-        data-celeb-frame
-        className="relative h-[78vh] min-h-[520px] w-full overflow-hidden sm:h-[92vh]"
-      >
-        <div data-celeb-img className="absolute inset-0 will-change-transform">
-          <Image
-            src={celebrations.primaryImage}
-            alt={celebrations.primaryImageAlt}
-            fill
-            sizes="100vw"
-            className="object-cover"
-          />
-        </div>
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-black/55"
-        />
-        <div className="container-x absolute inset-0 flex flex-col items-center justify-center text-center">
-          <h2
-            data-anim="lines"
-            className="max-w-5xl font-serif text-[clamp(2.6rem,7vw,6.5rem)] font-medium leading-[0.98] tracking-[-0.03em] text-[#F5F0EC] text-balance"
-          >
-            Celebrate at <em className="text-[#E04448]">The Terrace.</em>
-          </h2>
-        </div>
+      {/* Section title; the rolling wine bottle starts from here (data-celeb-frame). */}
+      <div data-celeb-frame className="container-x flex flex-col items-center overflow-hidden text-center">
+        <h2
+          data-anim="fade"
+          className="max-w-5xl font-serif text-[clamp(2.6rem,7vw,6.5rem)] font-medium leading-[0.98] tracking-[-0.03em] text-[#F5F0EC]"
+        >
+          <span className="block">Celebrate at</span>{" "}
+          <em className="block text-[#E04448]">
+            The Terrace.
+          </em>
+        </h2>
       </div>
 
       {/* Invitation */}

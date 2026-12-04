@@ -1,41 +1,30 @@
 "use client";
 
 import { useRef } from "react";
-import gsap from "gsap";
-import { SplitText } from "gsap/SplitText";
 import { restaurantConfig } from "@/data/restaurant";
 import { SocialIcon } from "@/components/ui/SocialIcons";
-import { PLAY_ONCE, useScrollReveal } from "@/components/animations/useScrollReveal";
+import { fadeInOnce, useScrollReveal } from "@/components/animations/useScrollReveal";
 
 /**
- * Footer: closing navigation and contact columns above an oversized
- * wordmark whose letters rise in when the page bottoms out.
+ * Footer: closing navigation and contact columns above an oversized wordmark.
+ * Nothing moves with the scroll; text fades in once.
  */
 export function Footer() {
   const footerRef = useRef<HTMLElement>(null);
   const { brand, navigation, visit, footer } = restaurantConfig;
 
-  useScrollReveal(footerRef, (root) => {
-    const mark = root.querySelector<HTMLElement>("[data-wordmark]");
-    if (!mark) return;
-    const split = SplitText.create(mark, {
-      type: "chars",
-      mask: "chars",
-      onSplit: (self) =>
-        gsap.from(self.chars, {
-          yPercent: 100,
-          duration: 1.3,
-          stagger: 0.04,
-          ease: "expo.out",
-          scrollTrigger: { trigger: mark, start: "top 98%", toggleActions: PLAY_ONCE },
-        }),
-    });
-    return () => split.revert();
-  });
+  useScrollReveal(
+    footerRef,
+    (root) => {
+      // The wordmark is text: one plain fade-in, played once.
+      const mark = root.querySelector<HTMLElement>("[data-wordmark]");
+      if (mark) fadeInOnce(mark);
+    }
+  );
 
   return (
     <footer ref={footerRef} className="relative overflow-hidden bg-[#0c0b0b] pt-20 text-sm text-[#A9A19C] sm:pt-28">
-      <div className="container-x">
+      <div data-footer-inner className="container-x">
         <div className="grid grid-cols-1 gap-12 md:grid-cols-12">
           <div className="md:col-span-5">
             <p data-anim="fade" className="max-w-sm font-serif text-2xl leading-snug text-[#F5F0EC] sm:text-3xl">

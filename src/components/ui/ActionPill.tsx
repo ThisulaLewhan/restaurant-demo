@@ -27,7 +27,7 @@ export function ActionPill({
   const padding = size === "sm" ? "pl-4 pr-1.5 py-1.5 text-xs" : "pl-6 pr-2 py-2 text-sm";
 
   const baseClasses =
-    "group inline-flex items-center justify-center gap-3 rounded-full font-medium tracking-wide transition-all duration-300 cursor-pointer whitespace-nowrap";
+    "group inline-flex items-center justify-center gap-3 rounded-full font-medium tracking-wide transition-[background-color,border-color,color,box-shadow] duration-300 cursor-pointer whitespace-nowrap";
 
   const variantClasses =
     variant === "primary"
@@ -58,6 +58,7 @@ export function ActionPill({
         href={href}
         target={external ? "_blank" : undefined}
         rel={external ? "noopener noreferrer" : undefined}
+        data-magnetic
         className={`${baseClasses} ${variantClasses} ${className}`}
       >
         {content}
@@ -69,7 +70,8 @@ export function ActionPill({
     <button
       type="button"
       onClick={onClick}
-      className={`${baseClasses} ${variantClasses} ${className}`}
+      data-magnetic
+        className={`${baseClasses} ${variantClasses} ${className}`}
     >
       {content}
     </button>

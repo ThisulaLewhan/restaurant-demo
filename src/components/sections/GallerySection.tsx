@@ -8,7 +8,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { restaurantConfig, type GalleryItem } from "@/data/restaurant";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { PLAY_ONCE, useScrollReveal } from "@/components/animations/useScrollReveal";
+import { EASE_OUT, useScrollReveal } from "@/components/animations/useScrollReveal";
 
 const CATEGORIES = ["All", "Atmosphere", "Cuisine", "Gatherings"] as const;
 type CategoryFilter = (typeof CATEGORIES)[number];
@@ -28,39 +28,51 @@ function GalleryCard({
   sizes: string;
 }) {
   return (
-    <button
-      type="button"
-      data-gallery-card
-      onClick={() => onOpen(index)}
-      aria-label={`Open photo: ${item.title}`}
-      className="group relative block w-full cursor-pointer overflow-hidden rounded-[1.25rem] bg-[#202020] text-left"
-    >
-      <div className={`relative w-full ${ASPECTS[index % ASPECTS.length]}`}>
-        <Image
-          src={item.image}
-          alt={item.alt}
-          fill
-          sizes={sizes}
-          className="object-cover transition-transform duration-[1.2s] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06]"
+    <div data-gallery-card>
+      <button
+        type="button"
+        data-tilt="7"
+        onClick={() => onOpen(index)}
+        aria-label={`Open photo: ${item.title}`}
+        className="group relative block w-full cursor-pointer overflow-hidden rounded-[1.25rem] bg-[#202020] text-left will-change-transform"
+      >
+        <div className={`relative w-full ${ASPECTS[index % ASPECTS.length]}`}>
+          <Image
+            src={item.image}
+            alt={item.alt}
+            fill
+            sizes={sizes}
+            className="object-cover transition-transform duration-[1.2s] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06]"
+          />
+        </div>
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent opacity-70 transition-opacity duration-500 group-hover:opacity-100"
         />
-      </div>
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent opacity-70 transition-opacity duration-500 group-hover:opacity-100"
-      />
-      <div className="absolute inset-x-0 bottom-0 translate-y-2 p-5 transition-transform duration-500 group-hover:translate-y-0 sm:p-6">
-        <span className="text-[0.6rem] font-medium uppercase tracking-[0.26em] text-[#E04448]">
-          {item.category}
-        </span>
-        <h3 className="mt-1 font-serif text-xl font-medium text-[#F5F0EC] sm:text-2xl">{item.title}</h3>
-      </div>
-    </button>
+        <div className="absolute inset-x-0 bottom-0 translate-y-2 p-5 transition-transform duration-500 group-hover:translate-y-0 sm:p-6">
+          <span className="text-[0.6rem] font-medium uppercase tracking-[0.26em] text-[#E04448]">
+            {item.category}
+          </span>
+          <h3 className="mt-1 font-serif text-xl font-medium text-[#F5F0EC] sm:text-2xl">{item.title}</h3>
+        </div>
+        {/* Glare that follows the pointer while the card tilts. */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-0 mix-blend-soft-light transition-opacity duration-500 group-hover:opacity-100"
+          style={{
+            background:
+              "radial-gradient(circle at var(--tilt-x, 50%) var(--tilt-y, 50%), rgba(255,236,214,0.55), transparent 55%)",
+          }}
+        />
+      </button>
+    </div>
   );
 }
 
 /**
  * Gallery: filterable three-column wall whose columns drift at different
- * speeds, plus a keyboard-accessible lightbox.
+ * speeds. Cards fold up into place in batches as they enter and tilt toward
+ * the pointer with a moving glare. Plus a keyboard-accessible lightbox.
  */
 export function GallerySection() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -115,16 +127,30 @@ export function GallerySection() {
       });
     });
 
-    gsap.from("[data-gallery-card]", {
-      y: 60,
-      autoAlpha: 0,
-      duration: 1.2,
-      stagger: 0.07,
-      ease: "expo.out",
-      scrollTrigger: { trigger: "[data-gallery-wall]", start: "top 85%", toggleActions: PLAY_ONCE },
+    // Cards fold up from below in the groups that enter together, and fold away
+    // again when scrolled back above, so the wall rebuilds on every pass.
+    const cards = gsap.utils.toArray<HTMLElement>("[data-gallery-card]", section);
+    const folded = { autoAlpha: 0, y: 110, rotationX: -32, transformPerspective: 1100, transformOrigin: "50% 0%" };
+    gsap.set(cards, folded);
+    const batch = ScrollTrigger.batch(cards, {
+      start: "top 92%",
+      onEnter: (els) =>
+        gsap.to(els, {
+          autoAlpha: 1,
+          y: 0,
+          rotationX: 0,
+          duration: 1.3,
+          stagger: 0.12,
+          ease: EASE_OUT,
+          overwrite: true,
+        }),
+      onLeaveBack: (els) => gsap.to(els, { ...folded, duration: 0.6, ease: "power2.in", overwrite: true }),
     });
 
-    return () => mm.revert();
+    return () => {
+      batch.forEach((trigger) => trigger.kill());
+      mm.revert();
+    };
   });
 
   // Re-animate cards and re-measure triggers when the filter changes the wall height.
@@ -138,8 +164,8 @@ export function GallerySection() {
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       gsap.fromTo(
         "[data-gallery-card]",
-        { y: 30, autoAlpha: 0 },
-        { y: 0, autoAlpha: 1, duration: 0.8, stagger: 0.05, ease: "expo.out" }
+        { y: 30, autoAlpha: 0, rotationX: 0 },
+        { y: 0, autoAlpha: 1, duration: 0.8, stagger: 0.05, ease: "expo.out", overwrite: true }
       );
     },
     { dependencies: [filter], scope: gridRef }
@@ -180,7 +206,7 @@ export function GallerySection() {
 
   return (
     <section id="gallery" ref={sectionRef} className="relative overflow-hidden bg-[#191717] py-28 sm:py-36 lg:py-44">
-      <div className="container-x">
+      <div className="container-x relative">
         <div className="flex flex-col justify-between gap-10 lg:flex-row lg:items-end">
           <SectionHeading title={gallery.headline} />
 

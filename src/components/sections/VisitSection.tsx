@@ -2,20 +2,39 @@
 
 import Image from "next/image";
 import { useRef, useState } from "react";
+import gsap from "gsap";
 import { restaurantConfig } from "@/data/restaurant";
 import { ActionPill } from "@/components/ui/ActionPill";
-import { useScrollReveal } from "@/components/animations/useScrollReveal";
+import { EASE_IN_OUT, PLAY_ONCE, useScrollReveal } from "@/components/animations/useScrollReveal";
 
 /**
  * Visit: oversized invitation, a ruled information sheet (address, contact,
- * hours), and a tall drifting photograph.
+ * hours) whose hairlines draw across as each row arrives, and a tall
+ * photograph that wipes in from the side. Each plays once, never in reverse.
  */
 export function VisitSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const [copied, setCopied] = useState(false);
   const { visit, brand } = restaurantConfig;
 
-  useScrollReveal(sectionRef);
+  useScrollReveal(
+    sectionRef,
+    (section) => {
+      gsap.utils.toArray<HTMLElement>("[data-visit-row]", section).forEach((row) => {
+        gsap.fromTo(
+          row,
+          { backgroundSize: "0% 1px" },
+          {
+            backgroundSize: "100% 1px",
+            duration: 1.4,
+            ease: EASE_IN_OUT,
+            scrollTrigger: { trigger: row, start: "top 90%", toggleActions: PLAY_ONCE },
+          }
+        );
+      });
+    }
+    // Plays once: nothing rewinds or replays when scrolling away and back.
+  );
 
   const handleCopy = async () => {
     try {
@@ -29,6 +48,9 @@ export function VisitSection() {
     }
   };
 
+  // Each row carries a hairline along its top edge, drawn as a 1px background.
+  const rowClass =
+    "grid grid-cols-1 gap-3 bg-[linear-gradient(rgba(255,255,255,0.12),rgba(255,255,255,0.12))] bg-[length:100%_1px] bg-no-repeat pt-10 sm:grid-cols-12 sm:gap-6";
   const rowLabel = "text-[0.65rem] font-medium uppercase tracking-[0.26em] text-[#E04448]";
 
   return (
@@ -37,7 +59,7 @@ export function VisitSection() {
         <div className="grid grid-cols-1 gap-16 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-7">
             <h2
-              data-anim="lines"
+              data-anim="chars"
               className="font-serif text-[clamp(3.2rem,9vw,8.5rem)] font-medium leading-[0.92] tracking-[-0.035em] text-[#F5F0EC]"
             >
               Find Your <em className="text-[#E04448]">Table.</em>
@@ -46,8 +68,12 @@ export function VisitSection() {
               {visit.subheadline}
             </p>
 
-            <dl className="mt-14 space-y-10 sm:mt-16">
-              <div data-anim="fade" className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:gap-6">
+            <dl className="mt-12 space-y-10 sm:mt-14">
+              <div
+                data-anim="fade"
+                data-visit-row
+                className={rowClass}
+              >
                 <dt className={`${rowLabel} sm:col-span-3 sm:pt-2`}>Location</dt>
                 <dd className="sm:col-span-9">
                   <a
@@ -65,7 +91,11 @@ export function VisitSection() {
                 </dd>
               </div>
 
-              <div data-anim="fade" className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:gap-6">
+              <div
+                data-anim="fade"
+                data-visit-row
+                className={rowClass}
+              >
                 <dt className={`${rowLabel} sm:col-span-3 sm:pt-2`}>Contact</dt>
                 <dd className="flex flex-col gap-1 sm:col-span-9">
                   <a
@@ -83,13 +113,18 @@ export function VisitSection() {
                 </dd>
               </div>
 
-              <div data-anim="fade" className="grid grid-cols-1 gap-3 sm:grid-cols-12 sm:gap-6">
+              <div
+                data-anim="fade"
+                data-visit-row
+                className={rowClass}
+              >
                 <dt className={`${rowLabel} sm:col-span-3 sm:pt-1.5`}>Hours</dt>
                 <dd className="sm:col-span-9">
                   <ul className="space-y-3">
                     {visit.hours.map((slot) => (
                       <li
                         key={slot.days}
+                        data-anim="fade"
                         className="flex items-baseline justify-between gap-6"
                       >
                         <span className="text-[#F5F0EC]">{slot.days}</span>
@@ -127,10 +162,11 @@ export function VisitSection() {
             <div className="lg:sticky lg:top-24">
               <div
                 data-anim="clip"
+                data-clip-from="right"
                 className="relative aspect-[4/5] overflow-hidden rounded-[1.75rem] bg-[#191717] lg:aspect-[3/4]"
               >
                 <div data-anim-inner className="absolute inset-0">
-                  <div data-parallax="7" className="absolute -inset-y-[9%] inset-x-0">
+                  <div className="absolute -inset-y-[9%] inset-x-0">
                     <Image
                       src="/images/interior-counter.jpg"
                       alt="The stone counter and dining room lit for evening service"
