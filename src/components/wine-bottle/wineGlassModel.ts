@@ -2,16 +2,19 @@ import * as THREE from "three";
 import { drawShadow } from "./bottleModel";
 
 /**
- * A stemmed red-wine glass with a little wine in it, in the same units and
+ * A stemmed red-wine glass that wine can be poured into, in the same units and
  * materials as the bottle (1 unit is about 10 cm): about 22 cm tall, with a
  * wide bowl that narrows to the rim. The origin is the centre of the foot's
  * underside, so `root` stands on the floor at its position.
  */
 export const GLASS_HEIGHT = 2.2;
 const SEGMENTS = 128;
-/** Inside bottom of the bowl, and how high the wine comes. */
+/** Inside bottom of the bowl, and how high the wine comes when the glass is poured. */
 const BOWL_FLOOR = 0.955;
 const WINE_LEVEL = 1.3;
+
+/** Height of the wine's surface above the foot for a fill from 0 (empty) to 1 (poured), or a little over. */
+export const wineSurfaceY = (fill: number) => BOWL_FLOOR + (WINE_LEVEL - BOWL_FLOOR) * fill;
 
 /** Thin-walled profile: up the outside from the foot to the rim, then down the inside of the bowl. */
 function glassProfile() {
@@ -32,8 +35,8 @@ function glassProfile() {
   return path.getPoints(24);
 }
 
-/** The wine: the inside of the bowl up to the wine level, with a flat surface. */
-function wineProfile() {
+/** The wine: the inside of the bowl up to `level`, with a flat surface. */
+function wineProfile(level: number) {
   const inner = new THREE.Path();
   inner.moveTo(0.12, BOWL_FLOOR);
   inner.bezierCurveTo(0.41, 1.01, 0.488, 1.35, 0.458, 1.6);
@@ -41,16 +44,16 @@ function wineProfile() {
   const points = [new THREE.Vector2(0, BOWL_FLOOR + 0.002)];
   for (let i = 0; i < wall.length; i++) {
     const p = wall[i];
-    if (p.y > WINE_LEVEL) {
+    if (p.y > level) {
       // Interpolate the wall's radius at the wine level, then close across the top.
       const q = wall[i - 1];
-      const r = q.x + ((p.x - q.x) * (WINE_LEVEL - q.y)) / (p.y - q.y);
-      points.push(new THREE.Vector2(r - 0.006, WINE_LEVEL));
+      const r = q.x + ((p.x - q.x) * (level - q.y)) / (p.y - q.y);
+      points.push(new THREE.Vector2(r - 0.006, level));
       break;
     }
     points.push(new THREE.Vector2(Math.max(0, p.x - 0.006), p.y + 0.002));
   }
-  points.push(new THREE.Vector2(0, WINE_LEVEL));
+  points.push(new THREE.Vector2(0, level));
   return points;
 }
 
@@ -130,19 +133,30 @@ export function createWineGlass(envMap: THREE.Texture) {
   foot.renderOrder = 2;
 
   // Opaque, like the bottle's wine; the glass's reflections add over it.
-  const wine = mesh(
-    new THREE.LatheGeometry(wineProfile(), SEGMENTS),
-    new THREE.MeshPhysicalMaterial({
-      // Deep, glossy and nearly black-red, like wine in a glass; no velvety sheen.
-      color: "#3a0610",
-      roughness: 0.05,
-      metalness: 0,
-      clearcoat: 0.4,
-      clearcoatRoughness: 0.02,
-      envMapIntensity: 0.35,
-      side: THREE.DoubleSide,
-    })
-  );
+  const wineMaterial = new THREE.MeshPhysicalMaterial({
+    // Deep, glossy and nearly black-red, like wine in a glass; no velvety sheen.
+    color: "#3a0610",
+    roughness: 0.05,
+    metalness: 0,
+    clearcoat: 0.4,
+    clearcoatRoughness: 0.02,
+    envMapIntensity: 0.35,
+    side: THREE.DoubleSide,
+  });
+  materials.push(wineMaterial);
+  // Rebuilt as the glass fills (see setFill); starts empty.
+  const wine = new THREE.Mesh(new THREE.BufferGeometry(), wineMaterial);
+  wine.visible = false;
+  let fill = -1;
+
+  // The stream poured from the bottle: a slim tapering column, one unit long
+  // along its own y axis and centred, placed and stretched by the caller.
+  // Brighter than the wine in the glass, as a thin stream lets light through.
+  const streamMaterial = wineMaterial.clone();
+  streamMaterial.color.set("#5a0c1a");
+  streamMaterial.side = THREE.FrontSide;
+  const stream = mesh(new THREE.CylinderGeometry(0.045, 0.032, 1, 24, 1, true), streamMaterial);
+  stream.visible = false;
 
   const shadowTexture = new THREE.CanvasTexture(drawShadow());
   textures.push(shadowTexture);
@@ -156,14 +170,26 @@ export function createWineGlass(envMap: THREE.Texture) {
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.002;
 
-  for (const m of [glassMaterial, footMaterial, wine.material as THREE.MeshPhysicalMaterial]) m.envMap = envMap;
+  for (const m of [glassMaterial, footMaterial, wineMaterial, streamMaterial]) m.envMap = envMap;
 
   const root = new THREE.Group();
   root.add(wine, glass, foot, shadow);
 
   return {
     root,
+    stream,
+    /** How full the glass is, from 0 (empty) to 1 (poured); up to 1.5 for a top-up. */
+    setFill(next: number) {
+      const f = Math.round(Math.min(1.5, Math.max(0, next)) * 200) / 200;
+      if (f === fill) return;
+      fill = f;
+      wine.visible = f > 0;
+      if (!wine.visible) return;
+      wine.geometry.dispose();
+      wine.geometry = new THREE.LatheGeometry(wineProfile(wineSurfaceY(f)), SEGMENTS);
+    },
     dispose() {
+      wine.geometry.dispose();
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
       textures.forEach((t) => t.dispose());

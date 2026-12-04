@@ -20,16 +20,19 @@ export function WineSection() {
     (section) => {
       const lines = gsap.utils.toArray<HTMLElement>("[data-wine-line]", section);
 
-      // Across the sticky stretch: hand the lines over.
-      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.inOut", duration: 1 } });
+      // Across the sticky stretch (timeline time = fraction of it): hand the lines
+      // over, slowly. "Poured slowly." is fully in from 0.16 to 0.72 while the 3D bottle pours
+      // (WineBottleJourney times its pour to these same fractions).
+      const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.inOut", duration: 0.12 } });
       gsap.set(lines.slice(1), { yPercent: 100, autoAlpha: 0 });
+      const handovers = [0.04, 0.72];
       lines.forEach((line, i) => {
         const next = lines[i + 1];
         if (!next) return;
-        const at = i * 1.4 + 0.4;
+        const at = handovers[i];
         tl.to(line, { yPercent: -100, autoAlpha: 0 }, at).to(next, { yPercent: 0, autoAlpha: 1 }, at);
       });
-      tl.to({}, { duration: 0.4 });
+      tl.to({}, { duration: 0 }, 1);
 
       // Progress is read from the section's live position on every scroll, so it
       // stays right even when content above (lazy media, the menu book) changes height.
@@ -56,7 +59,7 @@ export function WineSection() {
       id="wine"
       ref={sectionRef}
       aria-label="Wine"
-      className="relative h-[260vh] bg-[#0c0b0b]"
+      className="relative h-[520vh] bg-[#0c0b0b]"
     >
       <div data-wine-stage className="sticky top-0 flex h-dvh items-center overflow-hidden">
         {/* Warm pool of light behind the bottle. */}
@@ -88,7 +91,7 @@ export function WineSection() {
                   key={line}
                   data-wine-line
                   // Before scripts run only the first line shows; with reduced motion only the last.
-                  className={`absolute inset-0 text-balance ${
+                  className={`absolute inset-x-0 bottom-0 text-balance ${
                     i === 0
                       ? "motion-reduce:hidden"
                       : i === LINES.length - 1
@@ -96,16 +99,21 @@ export function WineSection() {
                         : "invisible"
                   }`}
                 >
-                  {i === LINES.length - 1 ? (
-                    <>
-                      Raise a <em className="text-[#E04448]">glass.</em>
-                    </>
-                  ) : (
-                    line
-                  )}
+                  {/* The last word of each line is set in red italics. */}
+                  {line.slice(0, line.lastIndexOf(" ") + 1)}
+                  <em className="text-[#E04448]">{line.slice(line.lastIndexOf(" ") + 1)}</em>
                 </p>
               ))}
             </div>
+
+            {/* Quiet supporting detail under the changing lines: a short paragraph. */}
+            <p
+              data-anim="fade"
+              className="mx-auto mt-4 hidden max-w-[34rem] text-base leading-relaxed text-[#A9A19C] sm:block lg:mx-0 lg:mt-5 lg:text-lg"
+            >
+              Ask your server about wine pairings for the evening&rsquo;s plates, or settle in at
+              the bar counter and let the night set its own pace.
+            </p>
           </div>
         </div>
       </div>

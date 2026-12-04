@@ -326,37 +326,48 @@ export function createBottle(label: BottleLabel) {
   const crimp = canvasTexture(drawCrimp());
   crimp.wrapS = THREE.RepeatWrapping;
   crimp.repeat.set(3, 1);
-  const capsulePath = new THREE.Path();
-  capsulePath.moveTo(0.132, 2.62);
-  capsulePath.lineTo(0.13, 2.93);
-  capsulePath.quadraticCurveTo(0.153, 2.94, 0.153, 2.99);
-  capsulePath.lineTo(0.153, 3.08);
-  capsulePath.quadraticCurveTo(0.152, 3.115, 0.12, 3.115);
-  capsulePath.lineTo(0, 3.118);
-  const capsule = mesh(
+  const capsuleMaterial = new THREE.MeshPhysicalMaterial({
+    color: "#7a1828",
+    metalness: 0.8,
+    roughness: 0.26,
+    roughnessMap: crimp,
+    bumpMap: crimp,
+    bumpScale: 0.5,
+    clearcoat: 0.6,
+    clearcoatRoughness: 0.2,
+  });
+  const lathe = (path: THREE.Path, divisions: number) =>
     new THREE.LatheGeometry(
-      capsulePath.getPoints(10).map((p) => new THREE.Vector2(p.x, p.y + BASE_Y)),
+      path.getPoints(divisions).map((p) => new THREE.Vector2(p.x, p.y + BASE_Y)),
       SEGMENTS
-    ),
-    new THREE.MeshPhysicalMaterial({
-      color: "#7a1828",
-      metalness: 0.8,
-      roughness: 0.26,
-      roughnessMap: crimp,
-      bumpMap: crimp,
-      bumpScale: 0.5,
-      clearcoat: 0.6,
-      clearcoatRoughness: 0.2,
-    })
-  );
+    );
+  // The foil capsule in two parts, as when a bottle is opened: the long sleeve
+  // down the neck stays on the bottle, and the head over the lip comes off.
+  const sleevePath = new THREE.Path();
+  sleevePath.moveTo(0.132, 2.62);
+  sleevePath.lineTo(0.13, 2.9);
+  const capsule = mesh(lathe(sleevePath, 4), capsuleMaterial);
+  const headPath = new THREE.Path();
+  headPath.moveTo(0.13, 2.9);
+  headPath.lineTo(0.13, 2.93);
+  headPath.quadraticCurveTo(0.153, 2.94, 0.153, 2.99);
+  headPath.lineTo(0.153, 3.08);
+  headPath.quadraticCurveTo(0.152, 3.115, 0.12, 3.115);
+  headPath.lineTo(0, 3.118);
+  const capHead = mesh(lathe(headPath, 10), capsuleMaterial);
   const band = mesh(
     new THREE.CylinderGeometry(0.1345, 0.1335, 0.035, SEGMENTS, 1, true),
     new THREE.MeshStandardMaterial({ color: "#c49b61", metalness: 1, roughness: 0.22 })
   );
   band.position.y = BASE_Y + 2.68;
 
+  // The cap: only the capsule's head, in the bottle's own coordinates, so it
+  // can be lifted off and put back. The sleeve and gold band stay on the neck.
+  const cap = new THREE.Group();
+  cap.add(capHead);
+
   const roll = new THREE.Group();
-  roll.add(wine, labelMesh, capsule, band, glass);
+  roll.add(wine, labelMesh, capsule, band, cap, glass);
 
   const shadowMaterial = new THREE.MeshBasicMaterial({
     map: canvasTexture(drawShadow()),
@@ -375,6 +386,7 @@ export function createBottle(label: BottleLabel) {
   return {
     root,
     roll,
+    cap,
     shadow,
     shadowMaterial,
     dispose() {

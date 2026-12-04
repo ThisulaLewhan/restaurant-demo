@@ -10,7 +10,7 @@ import {
   createStudioEnvironment,
   type BottleLabel,
 } from "./bottleModel";
-import { createWineGlass, GLASS_HEIGHT } from "./wineGlassModel";
+import { createWineGlass, GLASS_HEIGHT, wineSurfaceY } from "./wineGlassModel";
 
 /** The glass's size relative to the bottle's units. */
 const GLASS_SCALE = 0.92;
@@ -38,9 +38,10 @@ export interface WineBottleJourneyProps {
  * the body's on-screen radius, so it never spins faster than it moves,
  * scrolling either way. Travel eases in and out like a push that friction
  * slows to a stop. It rolls straight down the screen, towards the viewer, into
- * the Wine section, stands up there beside a 3D wine glass that stays at its
- * own place in that section, and leaves with it. Soft contact shadows stay on
- * the floor.
+ * the Wine section and stands up there beside a 3D wine glass that stays at
+ * its own place in that section. Held in the air, it loses its cap, pours a
+ * glass, takes its cap back and is set down, then leaves with the section.
+ * Soft contact shadows stay on the floor.
  */
 export default function WineBottleJourney(props: WineBottleJourneyProps) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -119,13 +120,18 @@ function mount(host: HTMLDivElement, props: WineBottleJourneyProps) {
   bottle.shadow.removeFromParent();
   scene.add(bottle.shadow);
   bottle.shadowMaterial.opacity = 0.85;
+  // The cap is placed in the world each frame: on the bottle, or lifted off and
+  // waiting beside where the bottle was held while it pours.
+  bottle.cap.removeFromParent();
+  scene.add(bottle.cap);
 
   // The glass it comes to rest beside, in the same units, so it scales with the
   // bottle. It sits in its own scene, drawn first, so the bottle rolling and
   // standing up beside it always passes in front and never cuts through it.
   const glass = createWineGlass(envMap);
   const glassScene = new THREE.Scene();
-  glassScene.add(glass.root, key.clone(), rim.clone());
+  // The poured stream is drawn with the glass, so the glass's front wall shows over it.
+  glassScene.add(glass.root, glass.stream, key.clone(), rim.clone());
   renderer.autoClear = false;
 
   // A faint pool of light on the floor around the rest spot, so the two contact
@@ -197,6 +203,7 @@ function mount(host: HTMLDivElement, props: WineBottleJourneyProps) {
       height: spot.height,
       stuckY,
       stickAt,
+      unstickAt,
       /** The base line's y in the window at a given scroll value. */
       yAt: (scroll: number) => stuckY + Math.max(0, stickAt - scroll) - Math.max(0, scroll - unstickAt),
     };
@@ -222,11 +229,36 @@ function mount(host: HTMLDivElement, props: WineBottleJourneyProps) {
 
   const rollEase = gsap.parseEase("sine.inOut");
   const moveEase = gsap.parseEase("power2.inOut");
-  const tiltEase = gsap.parseEase("back.out(1.2)");
+  // Even and unhurried, so the bottle rises to upright slowly the whole way.
+  const tiltEase = gsap.parseEase("sine.inOut");
   const axis = new THREE.Vector3();
   const direction = new THREE.Vector3();
   const spin = new THREE.Vector3();
   const tiltAxis = new THREE.Vector3();
+  const pourEase = gsap.parseEase("sine.inOut");
+  const Z_AXIS = new THREE.Vector3(0, 0, 1);
+  const X_AXIS = new THREE.Vector3(1, 0, 0);
+  const center = new THREE.Vector3();
+  const mouth = new THREE.Vector3();
+  const capMatrix = new THREE.Matrix4();
+  const capOffset = new THREE.Matrix4();
+  /** Fraction of the way through [a, b] at sequence progress q. */
+  const span = (q: number, a: number, b: number) => gsap.utils.clamp(0, 1, (q - a) / (b - a));
+  /** Tilt from upright while pouring, in radians: past level, neck down over the glass. */
+  const POUR_START = THREE.MathUtils.degToRad(100);
+  const POUR_END = THREE.MathUtils.degToRad(112);
+  /** How far the cap is taken off, along the bottle, in bottle units: well out of the window. */
+  const CAP_AWAY = BOTTLE_HEIGHT * 3;
+  const capOffEase = gsap.parseEase("power2.in");
+  const capOnEase = gsap.parseEase("power2.out");
+  /** The pour's stretch of the pinned scroll, and the most the glass takes (1 is one full pour). */
+  const POUR_FROM = 0.38;
+  const POUR_TO = 0.64;
+  const OVERFILL = 1.35;
+  // How full the glass is (it only rises until reset), and which way the page last scrolled.
+  let poured = 0;
+  let lastScroll = window.scrollY;
+  let reversing = false;
 
   function render() {
     frame = 0;
@@ -240,23 +272,38 @@ function mount(host: HTMLDivElement, props: WineBottleJourneyProps) {
     // Phase 1, roll: lying on its side, the bottle rolls straight down the screen
     // (towards the viewer) from just above the window to its lowest line near the
     // bottom edge, landing as the Wine section's base line scrolls up to meet it.
-    // Phase 2, stand up: riding up with the section, it hops, swings upright and
-    // settles beside the glass.
-    // Both phases are tied to fixed scroll values, so scrolling back plays them
+    // Phase 2, the pour, while the section is pinned: it swings upright and is
+    // lifted, the cap flies off out of the window, it tips over the glass and
+    // pours slowly (while the "Poured slowly." line is showing), rights itself
+    // and is set down, then the cap drops back on.
+    // Everything is tied to fixed scroll values, so scrolling back plays it all
     // in reverse exactly; nothing moves above the start.
     const lowest = vh - Math.min(40, vh * 0.05);
     const landAt = spot.stickAt - Math.max(0, lowest - spot.stuckY);
-    const standEnd = Math.max(spot.stickAt, landAt + vh * 1.1);
     const t = gsap.utils.clamp(0, 1, (s - startAt) / Math.max(1, landAt - startAt));
-    const u = reduceMotion ? 1 : gsap.utils.clamp(0, 1, (s - landAt) / Math.max(1, standEnd - landAt));
     const e = reduceMotion ? 1 : rollEase(t);
+    const landed = reduceMotion || s > landAt;
+    // The steps after landing are fractions of the pinned stretch, so they line
+    // up with the Wine section's text (see WineSection: "Poured slowly." is in
+    // from 0.16 to 0.72 of it).
+    const pinned = Math.max(1, spot.unstickAt - spot.stickAt);
+    const p = reduceMotion ? 1 : gsap.utils.clamp(0, 1, (s - spot.stickAt) / pinned);
+    const standDone = spot.stickAt + pinned * 0.2;
+    const u = reduceMotion ? 1 : gsap.utils.clamp(0, 1, (s - landAt) / Math.max(1, standDone - landAt));
+    const capOff = span(p, 0.2, 0.26);
+    const toPour = span(p, 0.26, 0.38);
+    const pour = span(p, POUR_FROM, POUR_TO);
+    const back = span(p, 0.64, 0.76);
+    const down = span(p, 0.76, 0.84);
+    const capOn = span(p, 0.85, 0.96);
 
     const baseY = Math.min(spot.yAt(s), lowest);
     const lieX = gsap.utils.clamp(lengthPx / 2 + 12, Math.max(lengthPx / 2 + 12, vw - lengthPx / 2 - 12), spot.x);
     const from = floorAt(lieX, -lengthPx * 0.12);
     const land = floorAt(lieX, baseY);
     const stand = floorAt(spot.x, baseY);
-    if (!from || !land || !stand) return;
+    const glassPoint = floorAt(spot.glassX, spot.yAt(s));
+    if (!from || !land || !stand || !glassPoint) return;
 
     // Lying across the direction of travel, neck to the left, so standing up it
     // swings away from the glass on its right.
@@ -272,40 +319,100 @@ function mount(host: HTMLDivElement, props: WineBottleJourneyProps) {
     const remaining = (baseY + lengthPx * 0.12) * (1 - e);
     spin.crossVectors(UP, direction);
     const rollAngle = (Math.sign(spin.dot(axis)) * -remaining) / radiusPx;
-
-    // Standing up: tilt from lying (90 degrees) to upright, overshooting a little and settling.
-    const k = moveEase(u);
-    const tilt = (Math.PI / 2) * (1 - tiltEase(u));
-    lie.quaternion.setFromAxisAngle(tiltAxis, tilt);
-    bottle.roll.rotation.y = u > 0 ? 0 : rollAngle;
+    bottle.roll.rotation.y = landed ? 0 : rollAngle;
 
     const height = BOTTLE_HEIGHT * scale;
-    const hop = Math.sin(Math.PI * k) * height * 0.1;
-    const point = u > 0 ? land.clone().lerp(stand, k) : from.clone().lerp(land, e);
-    // Height of the centre so the lowest point of the tilted bottle just touches the floor.
-    const lean = Math.abs(tilt);
-    bottle.root.position.copy(point).y += (height / 2) * Math.cos(lean) + radius * Math.sin(lean) + hop;
+    // Held this far above the floor between standing up and being set down.
+    const lift = height * 0.12 * (moveEase(u) - moveEase(down));
+    const point = landed ? land.clone().lerp(stand, moveEase(u)) : from.clone().lerp(land, e);
+    const pouring = toPour > 0 && back < 1;
+    let lean: number;
+    if (!pouring) {
+      // Standing up: tilt slowly from lying (90 degrees) to upright.
+      const tilt = (Math.PI / 2) * (1 - tiltEase(u));
+      lie.quaternion.setFromAxisAngle(tiltAxis, tilt);
+      lean = Math.abs(tilt);
+      // Height of the centre so the lowest point of the tilted bottle just touches the floor.
+      center.copy(point).y += (height / 2) * Math.cos(lean) + radius * Math.sin(lean) + lift;
+    } else {
+      // Pouring: tipped towards the glass about the axis facing the viewer, the
+      // mouth held just over the rim while the bottle tips a little further as
+      // it empties. Moving in and out, it blends from the upright hold.
+      const w = moveEase(toPour) - moveEase(back);
+      lean = w * (POUR_START + (POUR_END - POUR_START) * pourEase(pour));
+      lie.quaternion.setFromAxisAngle(Z_AXIS, -lean);
+      const rimTop = GLASS_HEIGHT * GLASS_SCALE * scale;
+      const rimRadius = 0.37 * GLASS_SCALE * scale;
+      mouth.set(glassPoint.x - rimRadius * 0.35, glassPoint.y + rimTop + 0.3 * scale, glassPoint.z);
+      const pourCenter = mouth.clone().sub(new THREE.Vector3(Math.sin(lean), Math.cos(lean), 0).multiplyScalar(height / 2));
+      center.copy(stand).y += height / 2 + lift;
+      center.lerp(pourCenter, w);
+    }
+    bottle.root.position.copy(center);
     bottle.root.scale.setScalar(scale);
+    bottle.root.updateMatrixWorld(true);
 
-    // Shadow: flat on the floor, long while lying, round when standing, fainter mid-hop.
-    const lying = Math.sin(Math.min(lean, Math.PI / 2));
-    bottle.shadow.position.copy(point).y += 0.002;
-    bottle.shadow.rotation.set(-Math.PI / 2, Math.atan2(-axis.z, axis.x), 0, "YXZ");
+    // The cap is pulled straight up off the held bottle, slowly at first, and
+    // flies out of the top of the window. It stays away through the pour, then
+    // drops straight back down onto the bottle once it stands on the floor.
+    const capAway = capOn > 0 ? 1 - capOnEase(capOn) : capOffEase(capOff);
+    capOffset.makeTranslation(0, CAP_AWAY * capAway, 0);
+    capMatrix.copy(bottle.roll.matrixWorld).multiply(capOffset);
+    capMatrix.decompose(bottle.cap.position, bottle.cap.quaternion, bottle.cap.scale);
+
+    // Shadow: flat on the floor under the bottle, long while it lies, round when
+    // upright, fainter the higher it is held.
+    const lying = Math.sin(Math.min(lean, Math.PI - lean, Math.PI / 2));
+    const shadowAxis = pouring ? X_AXIS : axis;
+    const bottom = Math.max(0, center.y - (height / 2) * Math.abs(Math.cos(lean)) - radius * lying);
+    bottle.shadow.position.set(center.x, 0.002, center.z);
+    bottle.shadow.rotation.set(-Math.PI / 2, Math.atan2(-shadowAxis.z, shadowAxis.x), 0, "YXZ");
     bottle.shadow.scale.set(
       (radius * 3.2 + (height * 1.05 - radius * 3.2) * lying) / 1.6,
       (radius * 3.2 - radius * 0.2 * lying) / 1.6,
       1
     );
-    bottle.shadowMaterial.opacity = 0.85 * (1 - 0.55 * Math.sin(Math.PI * k));
-    bottle.shadow.visible = true;
+    bottle.shadowMaterial.opacity = 0.85 * gsap.utils.clamp(0.25, 1, 1 - bottom / (height * 0.6));
+
+    // The stream: from the bottle's open mouth straight down into the glass. It
+    // reaches down at the start of the pour and its tail falls in at the end,
+    // while the wine in the glass rises.
+    // Wine is never taken back: scrolling up, the glass keeps what it has and
+    // the bottle keeps pouring as it rises away. The glass is emptied only once
+    // the section has scrolled away below the window, so every pass down
+    // starts with an empty glass.
+    if (s !== lastScroll) reversing = s < lastScroll;
+    // Scrolling back while the stream runs keeps adding wine, at a gentler
+    // rate than the pour down, up to a little more than a full pour.
+    if (reversing && pour > 0 && pour < 1) {
+      const pourLength = pinned * (POUR_TO - POUR_FROM);
+      poured = Math.min(OVERFILL, poured + ((lastScroll - s) / pourLength) * 0.4);
+    }
+    lastScroll = s;
+    const glassTopNow = spot.yAt(s) - (lengthPx * GLASS_HEIGHT * GLASS_SCALE) / BOTTLE_HEIGHT;
+    if (s < spot.stickAt && glassTopNow >= vh) poured = 0;
+    poured = Math.max(poured, pourEase(span(pour, 0.08, 0.95)));
+    const fill = poured;
+    glass.setFill(fill);
+    const head = reversing ? 1 : span(pour, 0, 0.12);
+    const tail = reversing ? 0 : span(pour, 0.86, 1);
+    glass.stream.visible = head > tail && pour > 0 && pour < 1;
+    if (glass.stream.visible) {
+      mouth.set(0, BOTTLE_HEIGHT / 2, 0).applyMatrix4(bottle.roll.matrixWorld);
+      const surface = new THREE.Vector3(mouth.x, glassPoint.y + wineSurfaceY(fill) * GLASS_SCALE * scale, glassPoint.z);
+      const a = mouth.clone().lerp(surface, tail);
+      const b = mouth.clone().lerp(surface, head);
+      glass.stream.position.copy(a).lerp(b, 0.5);
+      glass.stream.quaternion.setFromUnitVectors(UP, a.clone().sub(b).normalize());
+      glass.stream.scale.set(scale, Math.max(a.distanceTo(b), 1e-4), scale);
+    }
 
     // The glass never moves on its own: it stands at its spot in the section and
     // scrolls with it, shown whenever that spot is on screen.
     const glassY = spot.yAt(s);
-    const glassPoint = floorAt(spot.glassX, glassY);
     const glassTop = glassY - (lengthPx * GLASS_HEIGHT * GLASS_SCALE) / BOTTLE_HEIGHT;
-    glass.root.visible = !!glassPoint && glassY > 0 && glassTop < vh;
-    if (glassPoint) glass.root.position.copy(glassPoint);
+    glass.root.visible = glassY > 0 && glassTop < vh;
+    glass.root.position.copy(glassPoint);
     glass.root.scale.setScalar(scale * GLASS_SCALE);
     const poolPoint = floorAt((spot.x + spot.glassX) / 2, glassY);
     pool.visible = glass.root.visible && !!poolPoint;
@@ -318,6 +425,8 @@ function mount(host: HTMLDivElement, props: WineBottleJourneyProps) {
     const screenY = (1 - point.clone().project(camera).y) * 0.5 * vh;
     const bottleVisible = (reduceMotion ? s >= landAt : s > startAt) && screenY > -lengthPx * 0.2;
     bottle.root.visible = bottle.shadow.visible = bottleVisible;
+    bottle.cap.visible = bottleVisible && capAway < 1;
+    glass.stream.visible &&= bottleVisible;
     const visible = bottleVisible || glass.root.visible;
     canvas.style.visibility = visible ? "visible" : "hidden";
     if (!visible) return;
