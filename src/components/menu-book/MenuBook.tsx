@@ -10,11 +10,14 @@ import { EASE_OUT } from "@/components/animations/useScrollReveal";
 import { BookPage, CoverBack, CoverFront } from "./BookPages";
 
 // Menu typefaces: engraved capitals for headings, a high-contrast serif for dishes.
+// Not preloaded: the book sits far down the page, so these must not compete with
+// the hero's images on first load.
 const cinzel = Cinzel({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
   variable: "--font-cinzel",
   display: "swap",
+  preload: false,
 });
 const playfair = Playfair_Display({
   subsets: ["latin"],
@@ -22,6 +25,7 @@ const playfair = Playfair_Display({
   style: ["normal", "italic"],
   variable: "--font-playfair",
   display: "swap",
+  preload: false,
 });
 
 export interface BookView {

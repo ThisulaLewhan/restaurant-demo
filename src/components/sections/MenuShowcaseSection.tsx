@@ -35,9 +35,8 @@ export function MenuShowcaseSection() {
         className="container-x scroll-mt-20 overflow-x-clip pt-16 pb-28 sm:pt-20 sm:pb-36 lg:pb-44"
       >
         <MenuBookLoader />
-        <div className="mx-auto mt-14 flex max-w-2xl flex-col items-center gap-6 text-center sm:mt-16">
-          <p className="text-sm leading-relaxed text-[#A9A19C]">{menuShowcase.serviceNote}</p>
-          <ActionPill href="#visit">Hours &amp; Location</ActionPill>
+        <div className="mx-auto mt-14 flex max-w-2xl flex-col items-center text-center sm:mt-16">
+          <ActionPill href="#contact">Order Now</ActionPill>
         </div>
       </div>
     </section>

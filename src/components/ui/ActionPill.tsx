@@ -12,8 +12,9 @@ interface ActionPillProps {
 }
 
 /**
- * Editorial pill CTA inspired by luxury hospitality buttons with an animated
- * circular arrow badge on primary actions.
+ * Editorial pill CTA inspired by luxury hospitality buttons. Primary links that
+ * open in a new tab carry an animated circular arrow badge; links within the
+ * page and plain buttons carry none.
  */
 export function ActionPill({
   href,
@@ -24,7 +25,15 @@ export function ActionPill({
   external = false,
   className = "",
 }: ActionPillProps) {
-  const padding = size === "sm" ? "pl-4 pr-1.5 py-1.5 text-xs" : "pl-6 pr-2 py-2 text-sm";
+  // The diagonal arrow marks a link that opens a new tab, and only that.
+  const showArrow = variant === "primary" && !!href && external;
+  const padding = showArrow
+    ? size === "sm"
+      ? "pl-4 pr-1.5 py-1.5 text-xs"
+      : "pl-6 pr-2 py-2 text-sm"
+    : size === "sm"
+      ? "px-4 py-2.5 text-xs"
+      : "px-6 py-3 text-sm";
 
   const baseClasses =
     "group inline-flex items-center justify-center gap-3 rounded-full font-medium tracking-wide transition-[background-color,border-color,color,box-shadow] duration-300 cursor-pointer whitespace-nowrap";
@@ -39,7 +48,7 @@ export function ActionPill({
   const content = (
     <>
       <span>{children}</span>
-      {variant === "primary" && (
+      {showArrow && (
         <span
           aria-hidden="true"
           className={`flex items-center justify-center rounded-full bg-[#101010]/90 text-[#F5F0EC] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${
@@ -58,7 +67,6 @@ export function ActionPill({
         href={href}
         target={external ? "_blank" : undefined}
         rel={external ? "noopener noreferrer" : undefined}
-        data-magnetic
         className={`${baseClasses} ${variantClasses} ${className}`}
       >
         {content}
@@ -70,7 +78,6 @@ export function ActionPill({
     <button
       type="button"
       onClick={onClick}
-      data-magnetic
         className={`${baseClasses} ${variantClasses} ${className}`}
     >
       {content}

@@ -65,7 +65,6 @@ type SectionSetup = (section: HTMLElement) => void | (() => void);
  * - data-parallax="n"   scrubbed vertical drift of n yPercent across the viewport
  * - data-tilt="n"       3D tilt of up to n degrees toward the pointer (fine pointers only);
  *                       sets --tilt-x / --tilt-y (0-100%) for glare layers
- * - data-magnetic       element leans toward the pointer while hovered (fine pointers only)
  *
  * `setup` runs inside the same reduced-motion guard for section-specific timelines.
  */
@@ -170,20 +169,6 @@ export function useScrollReveal(
             listen(el, "pointerleave", () => {
               rx(0);
               ry(0);
-            });
-          });
-
-          q("[data-magnetic]").forEach((el) => {
-            const mx = gsap.quickTo(el, "x", { duration: 0.6, ease: "power3.out" });
-            const my = gsap.quickTo(el, "y", { duration: 0.6, ease: "power3.out" });
-            listen(el, "pointermove", (e) => {
-              const r = el.getBoundingClientRect();
-              mx((e.clientX - (r.left + r.width / 2)) * 0.3);
-              my((e.clientY - (r.top + r.height / 2)) * 0.4);
-            });
-            listen(el, "pointerleave", () => {
-              mx(0);
-              my(0);
             });
           });
         }

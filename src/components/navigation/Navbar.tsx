@@ -92,8 +92,12 @@ export function Navbar() {
 
   return (
     <header
+      // With the menu open the bar turns solid (no hero showing through) and drops
+      // its backdrop blur, which would otherwise pin the fixed drawer to the bar.
       className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
-        scrolled
+        mobileOpen
+          ? "border-b border-white/10 bg-[#101010] py-3.5"
+          : scrolled
           ? "border-b border-white/10 bg-[#101010]/92 py-3.5 backdrop-blur-md shadow-[0_12px_36px_rgba(0,0,0,0.45)]"
           : "border-b border-transparent bg-gradient-to-b from-[#101010]/85 to-transparent py-5"
       }`}
@@ -157,7 +161,7 @@ export function Navbar() {
         <div
           id="mobile-nav-drawer"
           ref={drawerRef}
-          className="fixed inset-x-0 top-[68px] z-40 flex min-h-[calc(100dvh-68px)] flex-col justify-between border-t border-white/10 bg-[#101010]/98 px-6 py-10 backdrop-blur-xl lg:hidden"
+          className="fixed inset-x-0 top-[68px] bottom-0 z-40 flex flex-col justify-between overflow-y-auto overscroll-contain bg-[#101010] px-6 py-8 lg:hidden"
         >
           <nav aria-label="Mobile Navigation" className="flex flex-col gap-2">
             {restaurantConfig.navigation.links.map((link) => (
@@ -183,7 +187,7 @@ export function Navbar() {
             <ActionPill
               href={restaurantConfig.navigation.ctaHref}
               onClick={() => setMobileOpen(false)}
-              className="w-full justify-between"
+              className="w-full"
             >
               {restaurantConfig.navigation.ctaLabel}
             </ActionPill>

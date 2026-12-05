@@ -34,12 +34,14 @@ const HERO_PLATES = [
 /**
  * One `sizes` for both plate stages, so the desktop and mobile copies of a plate
  * resolve to the same file and it is downloaded once whichever stage is shown.
+ * Signatures reuses it for the hand-off plate, so that plate is the same file too.
  */
-const PLATE_SIZES = "(min-width: 1280px) 920px, (min-width: 1024px) 820px, (min-width: 640px) 590px, 490px";
+export const PLATE_SIZES = "(min-width: 1280px) 920px, (min-width: 1024px) 820px, (min-width: 640px) 590px, 490px";
 
 /** Art-directed background: the browser downloads only the file for its viewport. */
 function HeroBackground() {
-  const common = { alt: "", sizes: "100vw", fetchPriority: "high" as const };
+  // Eager: this is the page's largest paint, and getImageProps defaults to lazy.
+  const common = { alt: "", sizes: "100vw", fetchPriority: "high" as const, loading: "eager" as const };
   const {
     props: { srcSet: desktop },
   } = getImageProps({ ...common, src: "/images/desktop-bg.png", width: 1828, height: 860 });

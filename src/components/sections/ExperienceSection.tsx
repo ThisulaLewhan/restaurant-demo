@@ -63,7 +63,13 @@ export function ExperienceSection() {
   return (
     <section id="experience" ref={sectionRef} className="relative bg-[#191717] pt-28 sm:pt-36 lg:pt-44">
       <div className="container-x">
-        <SectionHeading title={experience.headline} />
+        <SectionHeading
+          title={
+            <>
+              Where You’ll <em className="text-[#E04448]">Dine</em>
+            </>
+          }
+        />
       </div>
 
       <div className="mt-16 pb-6 sm:mt-24 sm:pb-8">

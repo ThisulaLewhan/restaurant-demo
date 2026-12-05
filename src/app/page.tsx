@@ -7,6 +7,7 @@ import { ExperienceSection } from "@/components/sections/ExperienceSection";
 import { CelebrationsSection } from "@/components/sections/CelebrationsSection";
 import { WineSection } from "@/components/sections/WineSection";
 import { GallerySection } from "@/components/sections/GallerySection";
+import { ReviewsSection } from "@/components/sections/ReviewsSection";
 import { VisitSection } from "@/components/sections/VisitSection";
 import { Footer } from "@/components/layout/Footer";
 import { ScrollToTop } from "@/components/ui/ScrollToTop";
@@ -26,6 +27,7 @@ export default function Home() {
         <CelebrationsSection />
         <WineSection />
         <GallerySection />
+        <ReviewsSection />
         <VisitSection />
       </main>
       <Footer />

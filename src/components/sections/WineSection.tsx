@@ -84,14 +84,14 @@ export function WineSection() {
             <h2 className="sr-only">{LINES.join(" ")}</h2>
             <div
               aria-hidden="true"
-              className="relative h-[2.2em] overflow-hidden font-serif text-[clamp(2.4rem,6vw,5.5rem)] font-medium leading-[1.05] tracking-[-0.025em] text-[#F5F0EC]"
+              className="relative h-[2.45em] overflow-hidden font-serif text-[clamp(2.4rem,6vw,5.5rem)] font-medium leading-[1.05] tracking-[-0.025em] text-[#F5F0EC]"
             >
               {LINES.map((line, i) => (
                 <p
                   key={line}
                   data-wine-line
                   // Before scripts run only the first line shows; with reduced motion only the last.
-                  className={`absolute inset-x-0 bottom-0 text-balance ${
+                  className={`absolute inset-x-0 bottom-0 pb-[0.25em] text-balance ${
                     i === 0
                       ? "motion-reduce:hidden"
                       : i === LINES.length - 1
@@ -109,7 +109,7 @@ export function WineSection() {
             {/* Quiet supporting detail under the changing lines: a short paragraph. */}
             <p
               data-anim="fade"
-              className="mx-auto mt-4 hidden max-w-[34rem] text-base leading-relaxed text-[#A9A19C] sm:block lg:mx-0 lg:mt-5 lg:text-lg"
+              className="mx-auto mt-0 hidden max-w-[34rem] text-base leading-relaxed text-[#A9A19C] sm:block lg:mx-0 lg:mt-1 lg:text-lg"
             >
               Ask your server about wine pairings for the evening&rsquo;s plates, or settle in at
               the bar counter and let the night set its own pace.

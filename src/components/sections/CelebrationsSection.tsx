@@ -4,10 +4,11 @@ import Image from "next/image";
 import { useRef } from "react";
 import { restaurantConfig } from "@/data/restaurant";
 import { ActionPill } from "@/components/ui/ActionPill";
+import { SectionHeading } from "@/components/ui/SectionHeading";
 import { useScrollReveal } from "@/components/animations/useScrollReveal";
 
 /**
- * Celebrations: a large title that fades in once, then
+ * Celebrations: the shared section heading (unmasks line by line), then
  * an offset pair of candid frames beside the invitation copy.
  */
 export function CelebrationsSection() {
@@ -23,49 +24,47 @@ export function CelebrationsSection() {
       className="relative bg-[#101010] pt-24 pb-28 sm:pt-32 sm:pb-36 lg:pb-44"
     >
       {/* Section title; the rolling wine bottle starts from here (data-celeb-frame). */}
-      <div data-celeb-frame className="container-x flex flex-col items-center overflow-hidden text-center">
-        <h2
-          data-anim="fade"
-          className="max-w-5xl font-serif text-[clamp(2.6rem,7vw,6.5rem)] font-medium leading-[0.98] tracking-[-0.03em] text-[#F5F0EC]"
-        >
-          <span className="block">Celebrate at</span>{" "}
-          <em className="block text-[#E04448]">
-            The Terrace.
-          </em>
-        </h2>
+      <div data-celeb-frame className="container-x">
+        <SectionHeading
+          title={
+            <>
+              Celebrate at The <em className="text-[#E04448]">Terrace</em>
+            </>
+          }
+        />
       </div>
 
       {/* Invitation */}
-      <div className="container-x mt-20 sm:mt-28 lg:mt-36">
+      <div className="container-x mt-12 sm:mt-16 lg:mt-20">
         <div className="grid grid-cols-12 items-center gap-y-14 lg:gap-x-12">
           <div className="col-span-12 grid grid-cols-12 gap-4 sm:gap-6 lg:col-span-7">
-            <figure data-parallax="-6" className="col-span-7">
+            <figure className="col-span-7">
               <div
-                data-anim="clip"
+                data-anim="fade"
                 className="relative aspect-[4/5] overflow-hidden rounded-[1.5rem] bg-[#191717]"
               >
-                <div data-anim-inner className="absolute inset-0">
+                <div className="absolute inset-0">
                   <Image
                     src={celebrations.secondaryImage}
                     alt={celebrations.secondaryImageAlt}
                     fill
-                    sizes="(max-width: 1024px) 58vw, 34vw"
+                    sizes="(max-width: 1023px) 58vw, 34vw"
                     className="object-cover"
                   />
                 </div>
               </div>
             </figure>
-            <figure data-parallax="10" className="col-span-5 mt-24 sm:mt-36">
+            <figure className="col-span-5 mt-24 sm:mt-36">
               <div
-                data-anim="clip"
+                data-anim="fade"
                 className="relative aspect-[2/3] overflow-hidden rounded-[1.5rem] bg-[#191717]"
               >
-                <div data-anim-inner className="absolute inset-0">
+                <div className="absolute inset-0">
                   <Image
                     src="/images/group-dining.jpg"
                     alt="Long celebration table set with candles, calla lilies, and glassware"
                     fill
-                    sizes="(max-width: 1024px) 42vw, 24vw"
+                    sizes="(max-width: 1023px) 42vw, 24vw"
                     className="object-cover"
                   />
                 </div>

@@ -6,6 +6,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { restaurantConfig } from "@/data/restaurant";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { PLATE_SIZES } from "@/components/sections/HeroSection";
 import { useScrollReveal } from "@/components/animations/useScrollReveal";
 import { FloatingChillies, type ChilliPlacement } from "@/components/chillies/FloatingChillies";
 
@@ -310,7 +311,7 @@ export function SignaturesSection() {
                       src={dish.ingredientsImage}
                       alt=""
                       fill
-                      sizes="(max-width: 1024px) 60vw, 34vw"
+                      sizes="(max-width: 1023px) 60vw, 34vw"
                       className="object-contain opacity-80"
                     />
                   </div>
@@ -327,7 +328,9 @@ export function SignaturesSection() {
                       src={dish.plateImage}
                       alt={dish.plateAlt}
                       fill
-                      sizes="(max-width: 1024px) 96vw, 56vw"
+                      // The hand-off plate shares the hero plate's sizes, so it reuses the file
+                      // the hero already downloaded instead of fetching a second size.
+                      sizes={dish.id === HANDOFF_ID ? PLATE_SIZES : "(max-width: 1023px) 96vw, 56vw"}
                       // The hand-off plate must be ready when the flight lands on it.
                       loading={dish.id === HANDOFF_ID ? "eager" : "lazy"}
                       className="object-contain drop-shadow-[0_24px_30px_rgba(0,0,0,0.85)]"

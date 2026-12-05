@@ -27,10 +27,20 @@ export interface GalleryItem {
   id: string;
   title: string;
   caption: string;
-  category: "Cuisine" | "Atmosphere" | "Gatherings";
+  category: "Atmosphere" | "Gatherings";
   image: string;
   alt: string;
   span: "featured" | "tall" | "wide" | "standard";
+}
+
+export interface Review {
+  name: string;
+  /** Illustrated avatar: skin tone, hair colour and hair style. */
+  avatar: { skin: string; hair: string; style: "short" | "long" | "bun" | "curly" };
+  /** Relative date as Google shows it, e.g. "2 weeks ago". */
+  date: string;
+  rating: 1 | 2 | 3 | 4 | 5;
+  text: string;
 }
 
 export interface RestaurantConfig {
@@ -52,8 +62,6 @@ export interface RestaurantConfig {
     description: string;
     primaryCta: { label: string; href: string };
     secondaryCta: { label: string; href: string };
-    heroImage: string;
-    heroImageAlt: string;
     highlights: {
       title: string;
       subtitle: string;
@@ -66,7 +74,6 @@ export interface RestaurantConfig {
   menuShowcase: {
     headline: string;
     subheadline: string;
-    serviceNote: string;
   };
   experience: {
     headline: string;
@@ -75,8 +82,6 @@ export interface RestaurantConfig {
   celebrations: {
     headline: string;
     description: string;
-    primaryImage: string;
-    primaryImageAlt: string;
     secondaryImage: string;
     secondaryImageAlt: string;
     ctaLabel: string;
@@ -86,15 +91,25 @@ export interface RestaurantConfig {
     headline: string;
     items: GalleryItem[];
   };
+  reviews: {
+    rating: number;
+    count: number;
+    items: Review[];
+  };
   visit: {
     headline: string;
     subheadline: string;
-    valetNote: string;
     address: {
       line1: string;
       line2: string;
       mapsUrl: string;
+      /** Streets named on the illustrated map. */
+      mapStreets: { main: string; cross: string; side: string };
     };
+    delivery: {
+      platform: "Uber Eats" | "PickMe Food";
+      href: string;
+    }[];
     phone: {
       display: string;
       href: string;
@@ -103,10 +118,6 @@ export interface RestaurantConfig {
       display: string;
       href: string;
     };
-    hours: {
-      days: string;
-      time: string;
-    }[];
     socials: {
       platform: "Instagram" | "Facebook" | "MapPin";
       label: string;
@@ -136,12 +147,12 @@ export const restaurantConfig: RestaurantConfig = {
       { label: "Home", href: "#home" },
       { label: "Signatures", href: "#signatures" },
       { label: "Menu", href: "#menu" },
-      { label: "Experience", href: "#experience" },
+      { label: "Our Space", href: "#experience" },
       { label: "Gallery", href: "#gallery" },
-      { label: "Visit Us", href: "#visit" },
+      { label: "Contact Us", href: "#contact" },
     ],
-    ctaLabel: "Discover the Menu",
-    ctaHref: "#menu",
+    ctaLabel: "Reserve Table",
+    ctaHref: "#contact",
   },
   hero: {
     eyebrow: "Open-Air Terrace & Evening Dining",
@@ -150,16 +161,13 @@ export const restaurantConfig: RestaurantConfig = {
     description:
       "Warm candlelight, unhurried hospitality, and thoughtfully composed plates, crafted to turn an ordinary evening into something worth lingering over.",
     primaryCta: {
-      label: "Explore Our Menu",
+      label: "View Menu",
       href: "#menu",
     },
     secondaryCta: {
-      label: "Discover Our Space",
-      href: "#experience",
+      label: "Reserve Table",
+      href: "#contact",
     },
-    heroImage: "/images/dish-seafood.jpg",
-    heroImageAlt:
-      "Pan-seared Atlantic scallops with crimson chili-oil droplets and charred citrus on a matte dark obsidian ceramic plate",
     highlights: [
       {
         title: "Open-Air Terrace",
@@ -216,8 +224,6 @@ export const restaurantConfig: RestaurantConfig = {
   menuShowcase: {
     headline: "The Menu",
     subheadline: "Kottu, fried rice, noodles, seafood small plates and Sri Lankan desserts.",
-    serviceNote:
-      "Served Tuesday through Sunday from 5:00 PM. Ask your server about wine pairings and dietary accommodations.",
   },
   experience: {
     headline: "Where You’ll Dine",
@@ -235,7 +241,7 @@ export const restaurantConfig: RestaurantConfig = {
         id: "counter",
         title: "The Dining Room & Counter",
         description:
-          "Inside, dark architectural textures and soft amber pendants create an inviting retreat—whether seated at the bar counter or tucked into an intimate booth.",
+          "Inside, dark architectural textures and soft amber pendants create an inviting retreat, whether seated at the bar counter or tucked into an intimate booth.",
         highlights: ["Monolithic stone counter", "Warm architectural glow", "Intimate booths"],
         image: "/images/interior-counter.jpg",
         imageAlt: "Dark restaurant interior and illuminated bar counter",
@@ -244,7 +250,7 @@ export const restaurantConfig: RestaurantConfig = {
         id: "table",
         title: "Crafted Table Settings",
         description:
-          "Tactile stoneware, warm brass accents, and freshly poured glassware set the tone before the first plate arrives—every detail considered without feeling formal.",
+          "Tactile stoneware, warm brass accents, and freshly poured glassware set the tone before the first plate arrives, every detail considered without feeling formal.",
         highlights: ["Artisan stoneware", "Warm candlelight", "Unhurried service"],
         image: "/images/table-setting.jpg",
         imageAlt: "Close-up of dark stoneware table setting with wine glass and bread",
@@ -254,15 +260,12 @@ export const restaurantConfig: RestaurantConfig = {
   celebrations: {
     headline: "Celebrate at The Terrace.",
     description:
-      "From birthday dinners to long-overdue reunions, The Terrace is a warm setting for gathering around a shared table.",
-    primaryImage: "/images/celebration-toast.jpg",
-    primaryImageAlt:
-      "Friends raising wine glasses in a celebratory toast over dinner at a warmly lit table",
+      "From birthday dinners to long, overdue reunions, The Terrace is a warm setting for gathering around a shared table.",
     secondaryImage: "/images/friends-dinner.jpg",
     secondaryImageAlt:
       "Friends sharing laughs and dinner over candlelight at a warm restaurant table",
     ctaLabel: "Plan Your Visit",
-    ctaHref: "#visit",
+    ctaHref: "#contact",
   },
   gallery: {
     headline: "Gallery",
@@ -277,39 +280,12 @@ export const restaurantConfig: RestaurantConfig = {
         span: "featured",
       },
       {
-        id: "gal-hero",
-        title: "Artisanal Tagliatelle",
-        caption: "Handmade ribbon pasta with wild mushrooms and shaved truffle.",
-        category: "Cuisine",
-        image: "/images/dish-pasta.jpg",
-        alt: "Handmade tagliatelle pasta with wild mushrooms and shaved truffle on matte black stoneware",
-        span: "tall",
-      },
-      {
         id: "gal-toast",
         title: "Raised Glasses",
         caption: "Milestone evenings celebrated in warm company.",
         category: "Gatherings",
         image: "/images/celebration-toast.jpg",
         alt: "Friends clinking glasses over dinner in warm ambient lighting",
-        span: "standard",
-      },
-      {
-        id: "gal-grill",
-        title: "Char & Shallot",
-        caption: "Flame-seared cuts paired with roasted herbs.",
-        category: "Cuisine",
-        image: "/images/dish-grill.jpg",
-        alt: "Sliced prime striploin steak with charred shallots and rosemary",
-        span: "standard",
-      },
-      {
-        id: "gal-dessert",
-        title: "Dark Cocoa & Berry Tart",
-        caption: "Velvety ganache finished with toasted hazelnuts.",
-        category: "Cuisine",
-        image: "/images/dish-dessert.jpg",
-        alt: "Rich dark chocolate tart garnished with fresh berries and hazelnuts",
         span: "standard",
       },
       {
@@ -331,15 +307,6 @@ export const restaurantConfig: RestaurantConfig = {
         span: "wide",
       },
       {
-        id: "gal-seafood",
-        title: "Coastal Sear",
-        caption: "Delicate textures balanced with vibrant citrus and spice.",
-        category: "Cuisine",
-        image: "/images/dish-seafood.jpg",
-        alt: "Pan-seared sea scallops with crimson oil on dark obsidian ceramic",
-        span: "standard",
-      },
-      {
         id: "gal-table",
         title: "Before First Pour",
         caption: "Tactile stoneware and candlelight welcoming each guest.",
@@ -350,38 +317,81 @@ export const restaurantConfig: RestaurantConfig = {
       },
     ],
   },
+  // Sample reviews for this demo site, not real guests. Replace with real
+  // Google reviews (or remove the section) before the site goes live.
+  reviews: {
+    rating: 4.9,
+    count: 312,
+    items: [
+      {
+        name: "Dilini Perera",
+        avatar: { skin: "#C68B63", hair: "#1E1513", style: "long" },
+        date: "2 weeks ago",
+        rating: 5,
+        text: "Lovely evening on the terrace. The kottu was full of flavour and the staff checked on us without hovering. Already planning our next visit.",
+      },
+      {
+        name: "Ashan Fernando",
+        avatar: { skin: "#A8714E", hair: "#141010", style: "short" },
+        date: "a month ago",
+        rating: 5,
+        text: "Booked for my parents' anniversary and they made it feel special. Great food, warm lighting and a calm atmosphere for a Colombo dinner.",
+      },
+      {
+        name: "Emma Walsh",
+        avatar: { skin: "#EBC3A4", hair: "#9A6A3A", style: "bun" },
+        date: "3 weeks ago",
+        rating: 5,
+        text: "One of the best meals of our Sri Lanka trip. The fried rice and the noodles were spot on, and the wine pairing suggestion was perfect.",
+      },
+      {
+        name: "Nadeesha Jayawardena",
+        avatar: { skin: "#B97C57", hair: "#20160F", style: "curly" },
+        date: "2 months ago",
+        rating: 5,
+        text: "Beautiful space and very friendly service. Portions are generous and everything came out hot. The open-air seating is lovely at night.",
+      },
+      {
+        name: "Ravi Gunasekara",
+        avatar: { skin: "#9C6446", hair: "#2A2220", style: "short" },
+        date: "a week ago",
+        rating: 5,
+        text: "Came with a group of eight and the team handled it smoothly. Good music, good food, no rush. Highly recommend booking ahead on weekends.",
+      },
+    ],
+  },
   visit: {
     headline: "Find Your Table.",
     subheadline:
       "Evening service in the dining room and on the terrace. Walk-ins are welcome at the stone counter.",
-    valetNote: "Complimentary evening valet available Thursday through Sunday from 5:30 PM.",
     address: {
-      line1: "428 Mercer Street, Suite 2B",
-      line2: "SoHo, New York, NY 10013",
-      mapsUrl: "https://maps.google.com/?q=428+Mercer+Street+New+York+NY",
+      line1: "No. 18, Horton Place",
+      line2: "Colombo 07, Sri Lanka",
+      mapsUrl: "https://maps.google.com/?q=Horton+Place+Colombo+7+Sri+Lanka",
+      mapStreets: { main: "Horton Place", cross: "Ward Place", side: "Barnes Place" },
     },
+    // Replace with the restaurant's own store links on each app.
+    delivery: [
+      { platform: "Uber Eats", href: "https://www.ubereats.com/lk" },
+      { platform: "PickMe Food", href: "https://pickme.lk" },
+    ],
     phone: {
-      display: "+1 (212) 555-0194",
-      href: "tel:+12125550194",
+      display: "+94 11 234 5678",
+      href: "tel:+94112345678",
     },
     email: {
       display: "reservations@theterracedining.com",
       href: "mailto:reservations@theterracedining.com",
     },
-    hours: [
-      { days: "Tuesday – Thursday", time: "5:00 PM – 10:30 PM" },
-      { days: "Friday – Sunday", time: "5:00 PM – 11:30 PM" },
-      { days: "Monday", time: "Closed" },
-    ],
     socials: [
       { platform: "Instagram", label: "Instagram", href: "https://instagram.com" },
       { platform: "Facebook", label: "Facebook", href: "https://facebook.com" },
-      { platform: "MapPin", label: "Directions", href: "https://maps.google.com/?q=428+Mercer+Street+New+York+NY" },
+      { platform: "MapPin", label: "Directions", href: "https://maps.google.com/?q=Horton+Place+Colombo+7+Sri+Lanka" },
     ],
     directionsCta: "Get Directions",
   },
   footer: {
-    note: "Open-air and evening dining in SoHo, New York.",
+    note: "Open-air and evening dining in Colombo 07.",
     copyrightOwner: "THE TERRACE",
   },
 };

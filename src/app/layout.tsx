@@ -4,8 +4,8 @@ import "./globals.css";
 import { restaurantConfig } from "@/data/restaurant";
 
 const cormorant = Cormorant_Garamond({
+  // Variable font: one file per style covers every weight in use.
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   style: ["normal", "italic"],
   variable: "--font-cormorant",
   display: "swap",
@@ -13,7 +13,6 @@ const cormorant = Cormorant_Garamond({
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   variable: "--font-dm-sans",
   display: "swap",
 });
